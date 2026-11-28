@@ -20,7 +20,7 @@ const mute=new Set(),solo=new Set();
 let hist=[],isDirty=false,samplesDirty=false;
 const deleted=new Set();
 
-let isAdmin=false,me=null,users=[];
+let isAdmin=false,me=null,users=[],loadErr='';
 const norm=s=>String(s||'').trim().toLowerCase();
 const CFG=window.LAPERKU_CONFIG||{};
 const DOMAIN='laperku.app';
@@ -46,7 +46,7 @@ async function startSession(user){
  let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
  if(!m){await sb.auth.signOut();return false}
  me={id:user.id,name:m.username,role:m.role};
- try{await load()}catch(e){const c=readCache();if(c&&c.songs){useData(c);setNet(true)}}
+ loadErr='';try{await load()}catch(e){const c=readCache();if(c&&c.songs){useData(c);setNet(true)}else loadErr='No se pudieron cargar las canciones ('+((e&&e.message)||'error')+').'}
  enter();return true;
 }
 async function leave(){if(playing)stop();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(CK)}catch(e){}me=null;isAdmin=false;users=[];useData({});document.body.classList.remove('in','is-admin');$('#lu').value='';$('#lpw').value='';$('#lerr').textContent=''}
@@ -72,7 +72,7 @@ function confirm2(btn,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.tex
 
 /* ---------- render ---------- */
 function render(){
- if(!state.songs.length){document.body.classList.add('nosongs');$('#songSel').innerHTML='';$('#songName').value='';$('#editorBox').innerHTML='<p class="empty">Todavía no hay canciones.'+(isAdmin?' Crea la primera con «Nueva canción».':'')+'</p>';renderMixer();renderSounds();renderUsers();return}
+ if(!state.songs.length){document.body.classList.add('nosongs');$('#songSel').innerHTML='';$('#songName').value='';$('#editorBox').innerHTML='<p class="empty">'+esc(loadErr||('Todavía no hay canciones.'+(isAdmin?' Crea la primera con «Nueva canción».':'')))+'</p>';renderMixer();renderSounds();renderUsers();return}
  document.body.classList.remove('nosongs');renderSongBar();renderTabs();renderEditor();renderMixer();renderArr();renderSounds();renderUsers()}
 function renderSongBar(){
  $('#songSel').innerHTML=state.songs.map((s,k)=>`<option value="${k}"${k===cur.song?' selected':''}>${esc(s.name)}</option>`).join('');
