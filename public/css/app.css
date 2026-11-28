@@ -247,3 +247,4 @@ body[data-view=sounds] .v-songs,body[data-view=users] .v-songs{display:none!impo
 .arrlist .chip{width:100%}.arrlist .chip b{flex:1;min-width:0}
 .arrlist .empty{margin:0}
 #dur{margin:10px 0 0}
+.selc.full{border-style:dashed}.selc.full[aria-pressed=true]{border-style:solid;background:var(--red);border-color:var(--red)}.selc.full[aria-pressed=true] i{background:#fff;border-color:#fff}.selc.full[aria-pressed=true] i::after{border-color:var(--red)}

@@ -219,10 +219,10 @@ function renderNow(){if(!state.songs.length)return;const so=song();$('#nowSong')
  $('#nowSec').textContent=cur.mode==='song'?'Completa':selList().map(i=>so.sections[i].name).join(' + ');if(!playing)setProg(0,0)}
 function renderSel(){if(!state.songs.length)return;const so=song();
  if(cur.sel)cur.sel=cur.sel.filter(a=>so.sections.some(s=>s.id===a.s));if(!cur.sel||!cur.sel.length)cur.sel=[{s:sec().id,r:1}];
- $('#selChips').innerHTML=so.sections.map(s=>`<button type="button" class="selc" data-sel="${esc(s.id)}" aria-pressed="${cur.mode!=='song'&&cur.sel.some(a=>a.s===s.id)}"><i></i>${esc(s.name)}</button>`).join('');renderNow()}
+ $('#selChips').innerHTML=`<button type="button" class="selc full" data-full="1" aria-pressed="${cur.mode==='song'}"><i></i>Canción completa</button>`+so.sections.map(s=>`<button type="button" class="selc" data-sel="${esc(s.id)}" aria-pressed="${cur.mode!=='song'&&cur.sel.some(a=>a.s===s.id)}"><i></i>${esc(s.name)}</button>`).join('');renderNow()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function toggleSel(id){
- if(cur.mode==='song'){cur.mode='sel';cur.sel=[{s:id,r:1}];document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='sel'))}
+ if(cur.mode==='song'){cur.mode='sel';cur.sel=[{s:id,r:1}];document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='sel'));if(playing){stop();renderSel();renderArr();start();return}}
  else if(cur.sel.some(a=>a.s===id)){const rest=cur.sel.filter(a=>a.s!==id);if(rest.length)cur.sel=rest}else cur.sel.push({s:id,r:1});
  refreshPlaying();renderSel();renderArr()}
 function skip(d){const so=song();
@@ -306,6 +306,7 @@ document.addEventListener('click',e=>{
  if(t.id==='prev'||t.id==='next'){if(state.songs.length)skip(t.id==='next'?1:-1);return}
  if(t.dataset.mode){cur.mode=t.dataset.mode;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b===t));renderSel();renderArr();if(playing){stop();start()}return}
  if(t.dataset.sel){toggleSel(t.dataset.sel);return}
+ if(t.dataset.full){if(cur.mode!=='song'){cur.mode='song';document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.mode==='song'));renderSel();renderArr();if(playing){stop();start()}}return}
  if(t.id==='toggleEd'){setEd($('#edWrap').hidden);return}
  if(t.dataset.view){cur.view=t.dataset.view;renderTabs();renderEditor();return}
  if(t.dataset.sec!==undefined){cur.sec=+t.dataset.sec;renderTabs();renderEditor();return}
