@@ -44,19 +44,21 @@ function topCalc(){const v=document.body.dataset.view,h=v==='songs'?$('#songTitl
 function topCheck(){$('#topbar').classList.toggle('show',window.scrollY>topLimit)}
 window.addEventListener('scroll',topCheck,{passive:true});window.addEventListener('resize',topCalc,{passive:true});
 document.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p)return;e.preventDefault();recTap(+p.dataset.pad,p)});
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('Sin respuesta del servidor')),ms))]);
+function offlineEnter(){const c=readCache();if(!(c&&c.me&&c.songs))return false;me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}
 function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
 function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol}))}catch(e2){}}}
 function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=Object.assign({},d.vol||{});if(state.vol._v!==2&&state.vol.tamb!=null)state.vol.tamb=state.vol.tamb/1.5;bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0();takeSnap()}
 function clamp0(){cur.song=Math.max(0,Math.min(cur.song,state.songs.length-1));cur.sec=0;cur.sel=null}
 async function load(){
- const [s,t]=await Promise.all([sb.from('songs').select('id,name,position,data').order('position'),sb.from('settings').select('key,value')]);
+ const [s,t]=await tmo(Promise.all([sb.from('songs').select('id,name,position,data').order('position'),sb.from('settings').select('key,value')]),8000);
  if(s.error)throw s.error;if(t.error)throw t.error;
  const set=Object.fromEntries(t.data.map(r=>[r.key,r.value]));
  useData({songs:s.data.map(r=>Object.assign({id:r.id,name:r.name},r.data)),samples:set.samples,credits:set.credits,vol:set.vol});
  writeCache();setNet(false);
 }
 function enter(){editing=false;document.body.classList.remove('editing');let eo=false;try{eo=localStorage.getItem(EDK)==='1'}catch(e){}setEd(eo);document.body.dataset.view='songs';setTimeout(fromHash,0);isAdmin=me.role==='admin';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);$('#whoName').textContent=me.name+' · '+(isAdmin?'admin':'músico');$('#editBtn').setAttribute('aria-pressed','false');$('#editLbl').textContent='Editar';render();if(isAdmin)loadUsers()}
-async function membership(){const {data,error}=await sb.rpc('claim_membership');if(error)throw error;return data}
+async function membership(){const {data,error}=await tmo(sb.rpc('claim_membership'),5000);if(error)throw error;return data}
 async function startSession(user){
  let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
  if(!m){await sb.auth.signOut();return false}
@@ -71,8 +73,8 @@ async function loadUsers(){if(!isAdmin||!sb)return;
  const act=new Set(m.data.map(x=>x.username));users=i.data.map(x=>({username:x.username,role:x.role,active:act.has(x.username)}));renderUsers()}
 function renderUsers(){$('#users').innerHTML=users.map((u,k)=>`<div class="urow" style="--c:${u.role==='admin'?'var(--red)':'var(--line2)'}"><b>${esc(u.username)}</b><span>${u.role==='admin'?'Admin':'Normal'}${me&&u.username===me.name?' · tú':u.active?'':' · aún no ha entrado'}</span><button type="button" class="btn" data-urm="${k}">Quitar</button></div>`).join('')}
 async function boot(){
- if(!sb){$('#lerr').textContent='Falta configurar Supabase en js/config.js';return}
- let sess=null;try{sess=(await sb.auth.getSession()).data.session}catch(e){}
+ if(!sb){if(offlineEnter())return;$('#lerr').textContent=window.supabase?'Falta configurar Supabase en js/config.js':'Sin conexión con el servidor. Prueba en un rato.';return}
+ let sess=null;try{sess=(await tmo(sb.auth.getSession(),5000)).data.session}catch(e){if(offlineEnter())return}
  if(sess&&sess.user){try{if(await startSession(sess.user))return}catch(e){}}
  setTimeout(()=>{try{$('#lu').focus()}catch(e){}},50);
 }

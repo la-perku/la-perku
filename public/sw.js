@@ -1,15 +1,17 @@
 /* Service worker de La Perku.
    Sube el número de VERSION cada vez que publiques cambios en la app. */
-const VERSION = 'laperku-v25';
+const VERSION = 'laperku-v26';
 const SHELL = [
   './', './index.html', './css/app.css', './js/app.js', './js/config.js',
   './manifest.webmanifest', './icons/logo.svg', './icons/icon-192.png',
   './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
+const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'];
+const WAIT = 3000; // si la red no responde en 3 s (p. ej. bloqueo del fútbol), se usa la copia guardada
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL).then(() => c.addAll(LIBS).catch(() => {}))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -25,15 +27,22 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Archivos de la app: primero red (para ver cambios), si no hay conexión, la copia guardada.
+  // Archivos de la app: primero red (para ver cambios); si falla o tarda más de 3 s, la copia guardada.
   if (url.origin === self.location.origin) {
-    e.respondWith(
-      fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(VERSION).then(c => c.put(req, copy));
-        return res;
-      }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
-    );
+    const net = fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      return res;
+    });
+    const saved = () => caches.match(req, { ignoreSearch: url.pathname.endsWith('/') || url.pathname.endsWith('.html') })
+      .then(r => r || caches.match('./index.html'));
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const finish = r => { if (!done && r) { done = true; resolve(r); } };
+      const t = setTimeout(() => saved().then(r => finish(r)), WAIT);
+      net.then(r => { clearTimeout(t); finish(r); })
+         .catch(() => { clearTimeout(t); saved().then(r => r ? finish(r) : finish(Response.error())); });
+    }));
+    e.waitUntil(net.catch(() => {}));
     return;
   }
 
