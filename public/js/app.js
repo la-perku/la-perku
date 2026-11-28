@@ -324,18 +324,18 @@ function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.freque
 function recStart(){ensureAudio();const d=recDims(),ins=INST.find(i=>i.id===rec.inst);
  $('#padA').textContent=ins.strokes[0].n;$('#padB').textContent=(ins.strokes[1]||ins.strokes[0]).n;$('#recLive').style.setProperty('--c',ins.color);
  $('#recBeats').innerHTML=Array.from({length:d.bpb},()=>'<i></i>').join('');
- rec.taps=[];rec.last=0;rec.run=true;rec.t0=ctx.currentTime+.3+d.bar;rec.k=-d.bpb;rec.next=rec.t0-d.bar;rec.bn=0;rec.bnext=rec.t0;const bk=recCompat()?[...rec.back]:[],bs=sec();recShow('live');
+ rec.taps=[];rec.last=0;rec.run=true;rec.t0=ctx.currentTime+.3+2*d.bar;rec.k=-2*d.bpb;rec.next=rec.t0-2*d.bar;rec.bn=-2*d.barSteps;rec.bnext=rec.t0-2*d.bar;const bk=recCompat()?[...rec.back]:[],bs=sec();recShow('live');
  rec.timer=setInterval(()=>{const d=recDims(),now=ctx.currentTime;while(rec.next<now+.12){if(rec.metro||rec.k<0)click(rec.next,((rec.k%d.bpb)+d.bpb)%d.bpb===0);rec.k++;rec.next+=d.beat}
-  if(bk.length)while(rec.bnext<now+.12){const k=rec.bn%bs.steps;bk.forEach(id=>{const v=bs.tracks[id][k];if(v)hit(id,v,rec.bnext)});rec.bn++;rec.bnext+=d.step}
+  if(bk.length)while(rec.bnext<now+.12){const k=((rec.bn%bs.steps)+bs.steps)%bs.steps;bk.forEach(id=>{const v=bs.tracks[id][k];if(v)hit(id,v,rec.bnext)});rec.bn++;rec.bnext+=d.step}
   const t=now-rec.t0;if(rec.taps.length&&now-rec.last>d.bar*1.25&&t>0)recFinish();else if(t>d.bar*16)recFinish()},25);requestAnimationFrame(recDraw)}
 function recDraw(){if(!rec.run)return;const d=recDims(),t=ctx.currentTime-rec.t0,b=Math.floor(t/d.beat);
- if(t<0){const c=d.bpb+b+1;$('#recBar').textContent=c>0?'Cuenta: '+c:'Prepárate…'}else $('#recBar').textContent='Compás '+(Math.floor(b/d.bpb)+1);
+ if(t<0){const c=2*d.bpb+b;$('#recBar').textContent=c>=0?`Entrada ${Math.floor(c/d.bpb)+1}/2 · ${c%d.bpb+1}`:'Prepárate…'}else $('#recBar').textContent='Compás '+(Math.floor(b/d.bpb)+1);
  const cb=((b%d.bpb)+d.bpb)%d.bpb;document.querySelectorAll('#recBeats i').forEach((x,i)=>{x.classList.toggle('on',i===cb);x.classList.toggle('d',i===0)});requestAnimationFrame(recDraw)}
 function recTap(v,el){if(!rec.run)return;const now=ctx.currentTime;if(rec.lastPad&&rec.lastPad.v===v&&now-rec.lastPad.t<.06)return;rec.lastPad={v,t:now};const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0);hit(rec.inst,v,now);rec.taps.push({t:now-lat,v});rec.last=now;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),90)}
 function recStopRun(){rec.run=false;clearInterval(rec.timer)}
 function recCancel(){if(rec.run)recStopRun();pvStop()}
 function recFinish(){recStopRun();const d=recDims();const on=new Map(),raw=[];
- rec.taps.forEach(tp=>{const x=(tp.t-rec.t0)/d.step,k=Math.round(x);if(k>=0){on.set(k,Math.max(on.get(k)||0,tp.v));raw.push({x:Math.max(0,x),v:tp.v})}});
+ rec.taps.forEach(tp=>{const x=(tp.t-rec.t0)/d.step,k=x>=-.6?Math.max(0,Math.round(x)):-1;if(k>=0){on.set(k,Math.max(on.get(k)||0,tp.v));raw.push({x:Math.max(0,x),v:tp.v})}});
  if(!on.size){recShow('setup');$('#recTitle').textContent='Grabar tocando';return}
  const maxK=Math.max(...on.keys()),bars=Math.max(1,Math.ceil((maxK+1)/d.barSteps));let P=bars;
  for(let p=1;p<bars&&p<=8;p++){const L=(bars-p)*d.barSteps,off=p*d.barSteps;let m=0,u=0;for(let k=0;k<L;k++){const a=on.has(k),b=on.has(k+off);if(a||b)u++;if(a&&b)m++}if(u>=2&&m/u>=.7){P=p;break}}
