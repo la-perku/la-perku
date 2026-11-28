@@ -66,9 +66,10 @@
   </div>
 </section>
 <section class="band v-songs arr">
-  <h2>Estructura de la canción</h2>
-  <div class="chips" id="arr"></div>
-  <div class="row admin-only"><select id="addSecSel" aria-label="Sección para añadir"></select><button class="btn" id="addArr" type="button">Añadir a la estructura</button><span id="dur" class="note"></span></div>
+  <div class="lhead"><h2 id="arrTitle">Cómo sonará tu selección</h2><span class="note" id="arrNote"></span></div>
+  <div class="arrlist" id="arr"></div>
+  <div class="row" id="arrAdd"><select id="addSecSel" aria-label="Parte para añadir"></select><button class="btn" id="addArr" type="button">Añadir</button></div>
+  <p class="note" id="dur"></p>
 </section>
 <section class="band view v-users admin-only" id="usersBox">
   <div class="vhead"><button type="button" class="back" data-go="songs" aria-label="Volver a canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.4-1.4L10.8 12l5.6-5.6z"/></svg></button><div><h2>Usuarios</h2><p class="note">Quién puede entrar en La Perku</p></div></div>
