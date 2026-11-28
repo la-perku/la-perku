@@ -1,0 +1,8 @@
+// Cloudflare Workers: publica solo la carpeta public/ como web estática.
+{
+  "name": "la-perku",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./public"
+  }
+}

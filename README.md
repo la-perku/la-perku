@@ -36,12 +36,14 @@ supabase/
 4. **Project Settings → API**: copia la *Project URL* y la clave *anon*
    (o *publishable*) en `public/js/config.js`.
 
-### 2. Cloudflare Pages
-1. Cloudflare → Workers & Pages → Create → Pages → conectar con GitHub y elegir
-   `la-perku/la-perku`.
-2. Framework preset: **None**. Build command: vacío. Build output directory:
-   **`public`**.
-3. Deploy. Cada `git push` a `main` publica una versión nueva.
+### 2. Cloudflare
+El proyecto está en **Workers & Pages** como Worker conectado a este repo:
+- Rama de producción: `main`.
+- Build command: vacío. Deploy command: `npx wrangler deploy`. Root directory: `/`.
+- `wrangler.jsonc` le dice que publique solo la carpeta `public/`.
+
+Cada `git push` a `main` publica una versión nueva en
+https://la-perku.vicho-sepulveda-g.workers.dev
 
 ### 3. Instalar en el móvil
 Abre la URL de Cloudflare:
