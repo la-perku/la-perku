@@ -372,3 +372,7 @@ body:not(.in) .topbar{display:none}
 .seglab span{position:sticky;left:calc(var(--hw) + 8px)}
 .seglab.on{background:color-mix(in srgb,var(--red) 14%,var(--panel))}
 .gridwrap.all .s0{border-left:3px solid var(--red)!important}
+
+.ditem span small{display:block;font-size:12px;font-weight:500;opacity:.6;margin-top:1px}
+.toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--black);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:95;border:1px solid var(--red)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
