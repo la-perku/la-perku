@@ -51,6 +51,7 @@
     <select id="secBeats" class="edit-only" aria-label="Duración"></select>
     <button class="btn edit-only" id="dupSec" type="button">Duplicar</button>
     <button class="btn edit-only" id="delSec" type="button">Borrar sección</button>
+    <button class="btn edit-only recbtn" id="recBtn" type="button"><i></i>Grabar tocando</button>
     <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-view="grid" class="on">Gráfico</button><button type="button" data-view="score">Partitura</button></div>
   </div>
   <div id="editorBox"></div>
@@ -100,6 +101,37 @@
     <div class="mhead"><h2 id="songMTitle">Canciones</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
     <div class="songlist" id="songList"></div>
     <button type="button" class="newsong admin-only" id="newSong">+ Nueva canción</button>
+  </div>
+</div>
+<div class="modal rec" id="recModal" hidden>
+  <div class="mback" data-mclose></div>
+  <div class="msheet recsheet" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+    <div class="mhead"><h2 id="recTitle">Grabar tocando</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
+    <div id="recSetup">
+      <p class="note">Toca el ritmo en la pantalla siguiendo el metrónomo. Tócalo <b>dos veces seguidas</b>: donde empieza a repetirse, la app sabe que termina.</p>
+      <div class="rlabel">Instrumento</div>
+      <div class="selchips" id="recInst"></div>
+      <div class="rgrid">
+        <label class="rfield">Compás<select id="recMeter"><option value="4-3">4/4 · tresillos</option><option value="2-4">2/4 · semicorcheas</option><option value="4-4">4/4 · semicorcheas</option></select></label>
+        <div class="rfield">Tempo<div class="stepper small"><button type="button" class="sbtn" data-rbpm="-5">−5</button><output id="recBpmOut">100</output><button type="button" class="sbtn" data-rbpm="5">+5</button></div></div>
+      </div>
+      <p class="note rtip">Consejo: grábalo más lento que la canción; luego suena al tempo normal.</p>
+      <button type="button" class="btn primary recgo" id="recGo">Empezar</button>
+    </div>
+    <div id="recLive" hidden>
+      <div class="rstat"><b id="recBar">Prepárate…</b><span class="rbeats" id="recBeats"></span></div>
+      <div class="pads"><button type="button" class="pad" data-pad="1" id="padA"></button><button type="button" class="pad alt" data-pad="2" id="padB"></button></div>
+      <p class="note rtip">Para solo cuando dejes de tocar un compás, o pulsa Parar.</p>
+      <button type="button" class="btn recstop" id="recStop">Parar</button>
+    </div>
+    <div id="recRes" hidden>
+      <p class="rmsg" id="recMsg"></p>
+      <div class="scroll rprev" id="recPrev"></div>
+      <div class="rlen">Largo del patrón<button type="button" class="sbtn" data-rlen="-1" aria-label="Un compás menos">−</button><b id="recLen"></b><button type="button" class="sbtn" data-rlen="1" aria-label="Un compás más">+</button></div>
+      <div class="rbtns"><button type="button" class="btn" id="recPlay">Escuchar</button><button type="button" class="btn" id="recAgain">Repetir grabación</button></div>
+      <div class="rbtns"><button type="button" class="btn primary" id="recNew">Crear sección nueva</button><button type="button" class="btn" id="recPut"></button></div>
+      <p class="note" id="recPutNote"></p>
+    </div>
   </div>
 </div>
 <div class="modal" id="volModal" hidden>
