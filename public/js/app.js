@@ -311,17 +311,22 @@ function closeModals(){recCancel();document.querySelectorAll('.modal:not([hidden
 
 
 /* ---------- grabar tocando ---------- */
-const rec={inst:'tamb',meter:'4-3',bpm:100,taps:[],run:false,timer:null,t0:0,next:0,k:0,last:0,res:null};
+const rec={inst:'tamb',meter:'4-3',bpm:100,taps:[],run:false,timer:null,t0:0,next:0,k:0,last:0,res:null,metro:true,back:new Set(),bn:0,bnext:0};
 function recOpen(){if(!canEdit()||!state.songs.length)return;if(playing)stop();const s=sec();rec.meter=(s.bpb||2)+'-'+s.sub;rec.bpm=Math.round((song().bpm||100)*.75);recShow('setup');recRenderSetup();openModal('#recModal',true)}
 function recShow(w){$('#recSetup').hidden=w!=='setup';$('#recLive').hidden=w!=='live';$('#recRes').hidden=w!=='res'}
-function recRenderSetup(){$('#recInst').innerHTML=INST.map(i=>`<button type="button" class="selc" data-rinst="${i.id}" aria-pressed="${rec.inst===i.id}" style="--c:${i.color}"><i></i>${i.name}</button>`).join('');$('#recMeter').value=rec.meter;$('#recBpmOut').textContent=rec.bpm}
+function recCompat(){const s=sec(),[bpb,sub]=rec.meter.split('-').map(Number);return s.sub===sub&&(s.bpb||2)===bpb}
+function recRenderBack(){const s=sec(),ok=recCompat(),has=INST.filter(i=>s.tracks[i.id]&&s.tracks[i.id].some(v=>v));
+ $('#recBack').innerHTML=`<button type="button" class="selc" data-rmetro="1" aria-pressed="${rec.metro}"><i></i>Metrónomo</button>`+(ok?has.map(i=>`<button type="button" class="selc" data-rback="${i.id}" aria-pressed="${rec.back.has(i.id)}" style="--c:${i.color}"><i></i>${i.name}</button>`).join(''):'');
+ $('#recBackNote').textContent=!ok?`«${s.name}» usa otro compás: solo puede sonar el metrónomo.`:has.length?`Los instrumentos suenan con lo que ya tiene «${s.name}», en bucle.`:`«${s.name}» todavía está vacía: solo puede sonar el metrónomo.`}
+function recRenderSetup(){$('#recInst').innerHTML=INST.map(i=>`<button type="button" class="selc" data-rinst="${i.id}" aria-pressed="${rec.inst===i.id}" style="--c:${i.color}"><i></i>${i.name}</button>`).join('');$('#recMeter').value=rec.meter;$('#recBpmOut').textContent=rec.bpm;recRenderBack()}
 function recDims(){const [bpb,sub]=rec.meter.split('-').map(Number),beat=60/rec.bpm;return {bpb,sub,beat,step:beat/sub,barSteps:bpb*sub,bar:beat*bpb}}
 function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(master);o.start(t);o.stop(t+.06)}
 function recStart(){ensureAudio();const d=recDims(),ins=INST.find(i=>i.id===rec.inst);
  $('#padA').textContent=ins.strokes[0].n;$('#padB').textContent=(ins.strokes[1]||ins.strokes[0]).n;$('#recLive').style.setProperty('--c',ins.color);
  $('#recBeats').innerHTML=Array.from({length:d.bpb},()=>'<i></i>').join('');
- rec.taps=[];rec.last=0;rec.run=true;rec.t0=ctx.currentTime+.3+d.bar;rec.k=-d.bpb;rec.next=rec.t0-d.bar;recShow('live');
- rec.timer=setInterval(()=>{const d=recDims(),now=ctx.currentTime;while(rec.next<now+.12){click(rec.next,((rec.k%d.bpb)+d.bpb)%d.bpb===0);rec.k++;rec.next+=d.beat}
+ rec.taps=[];rec.last=0;rec.run=true;rec.t0=ctx.currentTime+.3+d.bar;rec.k=-d.bpb;rec.next=rec.t0-d.bar;rec.bn=0;rec.bnext=rec.t0;const bk=recCompat()?[...rec.back]:[],bs=sec();recShow('live');
+ rec.timer=setInterval(()=>{const d=recDims(),now=ctx.currentTime;while(rec.next<now+.12){if(rec.metro||rec.k<0)click(rec.next,((rec.k%d.bpb)+d.bpb)%d.bpb===0);rec.k++;rec.next+=d.beat}
+  if(bk.length)while(rec.bnext<now+.12){const k=rec.bn%bs.steps;bk.forEach(id=>{const v=bs.tracks[id][k];if(v)hit(id,v,rec.bnext)});rec.bn++;rec.bnext+=d.step}
   const t=now-rec.t0;if(rec.taps.length&&now-rec.last>d.bar*1.25&&t>0)recFinish();else if(t>d.bar*16)recFinish()},25);requestAnimationFrame(recDraw)}
 function recDraw(){if(!rec.run)return;const d=recDims(),t=ctx.currentTime-rec.t0,b=Math.floor(t/d.beat);
  if(t<0){const c=d.bpb+b+1;$('#recBar').textContent=c>0?'Cuenta: '+c:'Prepárate…'}else $('#recBar').textContent='Compás '+(Math.floor(b/d.bpb)+1);
@@ -385,6 +390,8 @@ document.addEventListener('click',e=>{
  if(t.id==='menuBtn'){openMenu(true);return}
  if(t.id==='recBtn'){recOpen();return}
  if(t.dataset.rinst){rec.inst=t.dataset.rinst;recRenderSetup();return}
+ if(t.dataset.rmetro){rec.metro=!rec.metro;recRenderBack();return}
+ if(t.dataset.rback){const id=t.dataset.rback;rec.back.has(id)?rec.back.delete(id):rec.back.add(id);recRenderBack();return}
  if(t.dataset.rbpm){rec.bpm=Math.max(40,Math.min(220,rec.bpm+(+t.dataset.rbpm)));$('#recBpmOut').textContent=rec.bpm;return}
  if(t.id==='recGo'){rec.meter=$('#recMeter').value;recStart();return}
  if(t.id==='recStop'){if(rec.taps.length)recFinish();else{recStopRun();recShow('setup')}return}
@@ -419,6 +426,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.rm){delete state.samples[t.dataset.rm];delete bufs[t.dataset.rm];samplesDirty=true;dirty();renderSounds();return}
 });
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='recMeter'){rec.meter=t.value;recRenderBack();return}
  if(t.matches('input[type=file][data-key]')&&t.files[0]){loadFile(t.dataset.key,t.files[0]);t.value='';return}
  if(t.id==='songSel'){if(playing)stop();cur.song=+t.value;cur.sec=0;cur.sel=null;speed='normal';customBpm=null;render();return}
  if(t.id==='songName'){const v=t.value.trim()||'Sin nombre';edit(()=>song().name=v);renderSongBar();return}
