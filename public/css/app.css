@@ -186,3 +186,30 @@ body[data-view=sounds] .v-songs,body[data-view=users] .v-songs{display:none!impo
 @media(prefers-reduced-motion:no-preference){.dpanel{animation:din .18s ease-out}@keyframes din{from{transform:translateX(100%)}}}
 .dpanel #logout{min-height:52px;padding:0 14px;border:0;border-radius:12px;font-size:17px;font-weight:600;background:none}
 .dpanel #logout:hover{background:rgba(255,255,255,.07)}
+
+/* ── chip de velocidad, modales ── */
+.pchip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:none;color:#fff;font-weight:700;font-size:14px;white-space:nowrap}
+.pchip svg{width:20px;height:20px;fill:currentColor}.pchip:hover{background:rgba(255,255,255,.08)}
+.pchip.alt{border-color:var(--red);color:#ff8a80}
+.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center}
+.modal[hidden]{display:none}
+.mback{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.msheet{position:relative;width:min(460px,92vw);max-height:86vh;overflow:auto;background:var(--panel);color:var(--ink);border-radius:18px;padding:18px 18px 22px;box-shadow:0 20px 50px rgba(0,0,0,.35);border-top:5px solid var(--red)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.mhead h2{margin:0}
+.msheet .dclose{color:var(--ink)}
+.msheet .mixer{grid-template-columns:1fr}
+.mnote{margin:12px 0 0;font-size:14px}
+.speeds{display:grid;gap:8px}
+.spd{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line2);background:var(--bg);font-size:17px;font-weight:700;text-align:left}
+.spd small{font-weight:600;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.spd[aria-checked=true]{border-color:var(--red);background:var(--red);color:#fff}.spd[aria-checked=true] small{color:#fff;opacity:.85}
+.exact{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.exact summary{cursor:pointer;font-weight:700;color:var(--muted);min-height:36px;display:flex;align-items:center}
+.stepper{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
+.stepper output{flex:1;text-align:center;font:28px "Archivo Black",sans-serif;font-variant-numeric:tabular-nums}
+.sbtn{min-width:48px;height:44px;border-radius:10px;border:1.5px solid var(--line2);background:var(--bg);font-weight:800}
+.setnormal{margin-top:8px}.setnormal .btn{width:100%}
+@media(max-width:760px){.modal{place-items:end center}.msheet{width:100%;max-width:none;border-radius:18px 18px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+.pextra .pchip{flex:none}}
+@media(prefers-reduced-motion:no-preference){.msheet{animation:mup .18s ease-out}@keyframes mup{from{transform:translateY(24px);opacity:0}}}
+@media(max-width:760px){.player .xl{display:none}}
