@@ -21,11 +21,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" class="sym"><symbol id="lp-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0d0c"/><g fill="#e0241b"><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(0 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(45 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(90 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(135 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(180 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(225 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(270 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="35" fill="#e0241b"/><circle cx="50" cy="50" r="35" fill="none" stroke="#0f0d0c" stroke-width="3"/><path d="M33 36a24 24 0 0 1 20-11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><g stroke="#0f0d0c" stroke-width="5.5" stroke-linecap="round"><line x1="27" y1="76" x2="70" y2="31"/><line x1="73" y1="76" x2="30" y2="31"/></g><circle cx="71" cy="30" r="6.5" fill="#0f0d0c"/><circle cx="29" cy="30" r="6.5" fill="#0f0d0c"/></symbol></svg>
 <div id="login" class="login"><form id="loginForm" autocomplete="on"><svg class="mark big" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><h1>La Perku</h1><p>Las canciones de la perku. Entra con tu usuario.</p><label>Usuario<input id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input id="lpw" name="password" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Entrar</button><p id="lerr" class="lerr" role="alert"></p></form></div>
 <header class="top band">
-  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName"></span><span id="net" class="offline" hidden>sin conexión</span><button id="logout" type="button">Salir</button></p></div></div><button id="play" type="button">▶ Tocar</button></div>
-  <div class="transport">
-    <div class="seg" id="modeSeg" role="group" aria-label="Qué tocar"><button type="button" data-mode="sec" class="on">Sección</button><button type="button" data-mode="song">Canción entera</button></div>
-    <label class="bpm">BPM <input id="bpm" type="number" min="50" max="200" inputmode="numeric"><input id="bpmR" type="range" min="60" max="180" aria-label="Tempo"></label>
-  </div>
+  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName"></span><span id="net" class="offline" hidden>sin conexión</span><button id="logout" type="button">Salir</button></p></div></div></div>
 </header>
 <section class="band songs">
   <div class="row songrow">
@@ -84,6 +80,22 @@
   <div class="snd" id="sounds"></div>
   <p class="note" id="credits"></p>
 </details>
+<footer class="player" id="player">
+  <div class="pbar"><i id="prog"></i></div>
+  <div class="pin">
+    <div class="nowp"><b id="nowSong"></b><span id="nowSec"></span></div>
+    <div class="pctl">
+      <button type="button" class="pbtn" id="prev" aria-label="Sección anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button type="button" id="play" aria-label="Tocar"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="is" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+      <button type="button" class="pbtn" id="next" aria-label="Sección siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="pextra">
+      <span id="ptime">0:00</span>
+      <div class="seg" id="modeSeg" role="group" aria-label="Qué tocar"><button type="button" data-mode="sec" class="on">Sección</button><button type="button" data-mode="song">Canción entera</button></div>
+      <label class="bpm">BPM <input id="bpm" type="number" min="50" max="200" inputmode="numeric"><input id="bpmR" type="range" min="60" max="180" aria-label="Tempo"></label>
+    </div>
+  </div>
+</footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
