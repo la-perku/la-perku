@@ -76,6 +76,7 @@ const canEdit=()=>isAdmin&&editing;
 function updSave(flash){const b=$('#savebar');const show=isAdmin&&(isDirty||!!flash);b.hidden=!show;b.classList.toggle('flash',!isDirty);document.body.classList.toggle('sbar',show);
  $('#undo').disabled=!hist.length;$('#discard').disabled=!isDirty;$('#save').disabled=!isDirty}
 function setStatus(t){$('#status').textContent=t;if(!isDirty&&isAdmin){updSave(true);clearTimeout(flashT);flashT=setTimeout(()=>updSave(false),2500)}else updSave()}
+function takeSnapVol(){if(!snap)return;const d=JSON.parse(snap);d.vol=state.vol;snap=JSON.stringify(d)}
 function takeSnap(){snap=JSON.stringify({songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol})}
 function setEditing(on){editing=!!on&&isAdmin;document.body.classList.toggle('editing',editing);$('#editBtn').setAttribute('aria-pressed',editing);$('#editLbl').textContent=editing?'Listo':'Editar';if(editing)setEd(true);if(state.songs.length)render()}
 function dirty(){if(!isAdmin)return;isDirty=true;setStatus('Sin guardar')}
@@ -159,7 +160,9 @@ const IC_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4
 const IC_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13-.6 1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg>';
 const IC_SOLO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>';
 function msBtns(ins){const m=mute.has(ins.id),s=solo.has(ins.id);return `<button type="button" class="ms${m?' on':''}" data-m="${ins.id}" aria-pressed="${m}" aria-label="${m?'Activar':'Silenciar'} ${ins.name}" title="${m?'Activar':'Silenciar'}">${m?IC_OFF:IC_ON}</button><button type="button" class="ms${s?' on s':''}" data-so="${ins.id}" aria-pressed="${s}" aria-label="Escuchar solo ${ins.name}" title="Escuchar solo">${IC_SOLO}</button>`}
-const VOL=id=>state.vol&&state.vol[id]!=null?state.vol[id]:1;
+const LVK='laperku-vol';let myVol={};try{myVol=JSON.parse(localStorage.getItem(LVK)||'{}')||{}}catch(e){}
+const VOL=id=>myVol[id]!=null?myVol[id]:(state.vol&&state.vol[id]!=null?state.vol[id]:1);
+function saveMyVol(){try{localStorage.setItem(LVK,JSON.stringify(myVol))}catch(e){}}
 function renderMixer(){$('#mixer').innerHTML=INST.map(i=>{const v=Math.round(VOL(i.id)*100);return `<div class="mx" style="--c:${i.color}"><span>${i.name}</span><input type="range" min="0" max="150" step="5" value="${v}" style="--pct:${v/1.5}%" data-vol="${i.id}" aria-label="Volumen de ${i.name}"><output>${v}%</output>${msBtns(i)}</div>`}).join('')}
 function renderSounds(){
  const cr=Object.values(state.credits||{});$('#credits').textContent=cr.length?'Sonidos de Freesound. '+cr.join(' · '):'';
@@ -279,7 +282,7 @@ async function save(){
   const rows=state.songs.map((s,i)=>({id:s.id,name:s.name,position:i,data:{bpm:s.bpm,sections:s.sections,arr:s.arr},updated_by:me.id,updated_at:new Date().toISOString()}));
   if(rows.length){const r=await sb.from('songs').upsert(rows);if(r.error)throw r.error}
   if(deleted.size){const r=await sb.from('songs').delete().in('id',[...deleted]);if(r.error)throw r.error}
-  const set=[{key:'credits',value:state.credits||{}},{key:'vol',value:state.vol||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});
+  const set=[{key:'credits',value:state.credits||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});
   const r2=await sb.from('settings').upsert(set);if(r2.error)throw r2.error;
   isDirty=false;samplesDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);setStatus('Guardado para todo el grupo ✓');
  }catch(e){setStatus(navigator.onLine===false?'Sin conexión: no se ha podido guardar. Prueba cuando tengas internet':'No se pudo guardar: '+((e&&e.message)||'error'))}
@@ -333,7 +336,9 @@ document.addEventListener('click',e=>{
   confirm2(t,()=>{if(playing)stop();edit(()=>{deleted.add(song().id);state.songs.splice(cur.song,1);cur.sec=0;clamp()});render()});return}
  if(t.id==='menuBtn'){openMenu(true);return}
  if(t.hasAttribute('data-mclose')){closeModals();return}
- if(t.id==='volBtn'){$('#volNote').textContent=isAdmin?'Los cambios se guardan para todos al pulsar «Guardar para el grupo».':'Solo cambia cómo lo escuchas tú.';openModal('#volModal',true);return}
+ if(t.id==='volBtn'){$('#volNote').textContent='Estos volúmenes son solo para ti, en este dispositivo.';openModal('#volModal',true);return}
+ if(t.id==='volReset'){myVol={};saveMyVol();applyGains();renderMixer();$('#volNote').textContent='Vuelves a tener los volúmenes del grupo.';return}
+ if(t.id==='volShare'){if(!isAdmin||!sb)return;confirm2(t,async()=>{const v={};INST.forEach(i=>v[i.id]=VOL(i.id));const r=await sb.from('settings').upsert({key:'vol',value:v});if(r.error){$('#volNote').textContent='No se pudo guardar: '+r.error.message;return}state.vol=v;myVol={};saveMyVol();takeSnapVol();writeCache();renderMixer();$('#volNote').textContent='Guardado: ahora son los volúmenes de todo el grupo.'});return}
  if(t.id==='speedBtn'){renderSpeed();openModal('#speedModal',true);return}
  if(t.dataset.speed){setSpeed(t.dataset.speed);setTimeout(closeModals,150);return}
  if(t.dataset.bpmstep){setSpeed('custom',Math.max(40,Math.min(240,bpmNow()+(+t.dataset.bpmstep))));return}
@@ -362,8 +367,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='secMeter'){const [bp,sb]=t.value.split('-').map(Number);edit(()=>{const s=sec(),bt=s.steps/s.sub;resize(s,bt*sb,sb);s.bpb=bp});renderTabs();renderEditor();renderArr();return}
  if(t.id==='secBeats'){const bt=+t.value;edit(()=>{const s=sec();resize(s,bt*s.sub,s.sub)});renderEditor();renderArr();return}
 });
-document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.vol)return;state.vol=state.vol||{};state.vol[t.dataset.vol]=+t.value/100;t.style.setProperty('--pct',(t.value/1.5)+'%');t.nextElementSibling.textContent=t.value+'%';applyGains()});
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.vol){dirty();const [id]=[e.target.dataset.vol];const i=INST.find(x=>x.id===id);if(!playing)preview(id,i.strokes.length>1&&id!=='zurdo'&&id!=='contra'&&id!=='cort'&&id!=='tamb'?2:1)}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.vol)return;myVol[t.dataset.vol]=+t.value/100;saveMyVol();t.style.setProperty('--pct',(t.value/1.5)+'%');t.nextElementSibling.textContent=t.value+'%';applyGains()});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.vol){const [id]=[e.target.dataset.vol];const i=INST.find(x=>x.id===id);if(!playing)preview(id,i.strokes.length>1&&id!=='zurdo'&&id!=='contra'&&id!=='cort'&&id!=='tamb'?2:1)}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.querySelector('.modal:not([hidden])')){closeModals();return}
  if(e.key==='Escape'&&!$('#drawer').hidden){openMenu(false);return}
