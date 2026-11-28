@@ -282,3 +282,17 @@ body.sbar{padding-bottom:calc(144px + env(safe-area-inset-bottom))}
 .volacts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:6px}
 .linkbtn{border:0;background:none;padding:6px 0;min-height:36px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .linkbtn:hover{color:var(--ink)}#volShare[data-armed]{color:var(--red);background:none;border:0}
+
+/* ── añadir parte (desplegable propio) ── */
+.addpart{max-width:680px}
+.addtoggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:1.5px dashed var(--line2);background:none;font-weight:700}
+.addtoggle svg{width:20px;height:20px;fill:currentColor;transition:transform .15s}
+.addtoggle[aria-expanded=true]{border-style:solid;border-color:var(--ink);background:var(--ink);color:var(--bg)}.addtoggle[aria-expanded=true] svg{transform:rotate(45deg)}
+.addmenu{margin-top:8px;padding:10px;border:1.5px solid var(--line2);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.addhint{display:block;font-size:13px;color:var(--muted);margin:0 0 8px 2px}
+.addopts{display:flex;flex-wrap:wrap;gap:8px}
+.addopt{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--bg);font-weight:700}
+.addopt::before{content:"+";color:var(--red);font-weight:800}
+.addopt:hover{border-color:var(--ink)}
+.addopt.added{animation:pop .35s}@keyframes pop{50%{transform:scale(1.08);background:var(--red);color:#fff}}
+@media(prefers-reduced-motion:reduce){.addopt.added{animation:none}}

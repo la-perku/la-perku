@@ -151,8 +151,8 @@ function renderArr(){
  $('#arrTitle').textContent=full?'Estructura de la canción':'Cómo sonará tu selección';
  $('#arrNote').textContent=full?'Suena una vez, de principio a fin':'Se repite en bucle · solo para ti';
  $('#arr').innerHTML=arr.length?arr.map((a,k)=>{const s=by[a.s];if(!s)return'';return `<div class="chip"><span class="n">${k+1}</span><b>${esc(s.name)}</b><span class="x">×${a.r}</span>${can?`<button type="button" data-ar="${k}" data-op="-" aria-label="Una vez menos">−</button><button type="button" data-ar="${k}" data-op="+" aria-label="Una vez más">+</button><button type="button" data-ar="${k}" data-op="l" aria-label="Subir">↑</button><button type="button" data-ar="${k}" data-op="r" aria-label="Bajar">↓</button><button type="button" data-ar="${k}" data-op="x" aria-label="Quitar">✕</button>`:''}</div>`}).join(''):'<p class="empty">La estructura está vacía.</p>';
- $('#arrAdd').hidden=!can;$('#addArr').textContent=full?'Añadir a la estructura':'Añadir a la selección';
- $('#addSecSel').innerHTML=so.sections.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+ $('#arrAdd').hidden=!can;$('#addLbl').textContent=full?'Añadir parte a la estructura':'Añadir parte';
+ $('#addOpts').innerHTML=so.sections.map(s=>`<button type="button" class="addopt" data-add="${esc(s.id)}">${esc(s.name)}</button>`).join('');
  let t=0;arr.forEach(a=>{const s=by[a.s];if(s)t+=s.steps*a.r*stepSec(s,bpmNow())});
  $('#dur').textContent=(full?'Duración aprox. ':'Una vuelta: ')+fmt(t);
 }
@@ -307,6 +307,7 @@ function closeModals(){document.querySelectorAll('.modal:not([hidden])').forEach
 function resize(s,steps,sub){const os=s.sub;INST.forEach(i=>{const a=s.tracks[i.id]||[],o=new Array(steps).fill(0);a.forEach((v,k)=>{if(!v)return;const j=k*sub/os;if(Number.isInteger(j)&&j<steps)o[j]=v});s.tracks[i.id]=o});s.steps=steps;s.sub=sub}
 function emptySec(name){return {id:uid(),name,steps:48,sub:3,bpb:4,tracks:pat({},48)}}
 document.addEventListener('click',e=>{
+ if(!$('#addMenu').hidden&&!e.target.closest('#arrAdd')){$('#addMenu').hidden=true;$('#addToggle').setAttribute('aria-expanded','false')}
  const t=e.target.closest('button,[data-i],label,[data-close],[data-mclose]');if(!t)return;
  if(t.matches('[data-i][data-s]')){const i=+t.dataset.i,k=+t.dataset.s,ins=INST[i];
   if(!canEdit()){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
@@ -330,7 +331,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.ar){const k=+t.dataset.ar,op=t.dataset.op;const f=a=>{if(op==='+')a[k].r=Math.min(32,a[k].r+1);if(op==='-')a[k].r=Math.max(1,a[k].r-1);if(op==='l'&&k>0)[a[k-1],a[k]]=[a[k],a[k-1]];if(op==='r'&&k<a.length-1)[a[k+1],a[k]]=[a[k],a[k+1]];if(op==='x')a.splice(k,1)};
   if(cur.mode==='song'){if(!canEdit())return;edit(()=>f(song().arr))}else{if(op==='x'&&cur.sel.length<2)return;f(cur.sel)}
   refreshPlaying();renderArr();renderSel();return}
- if(t.id==='addArr'){const id=$('#addSecSel').value;if(!id)return;if(cur.mode==='song'){if(!canEdit())return;edit(()=>song().arr.push({s:id,r:1}))}else cur.sel.push({s:id,r:1});refreshPlaying();renderArr();renderSel();return}
+ if(t.id==='addToggle'){const open=$('#addMenu').hidden;$('#addMenu').hidden=!open;t.setAttribute('aria-expanded',open);return}
+ if(t.dataset.add){const id=t.dataset.add;if(cur.mode==='song'){if(!canEdit())return;edit(()=>song().arr.push({s:id,r:1}))}else cur.sel.push({s:id,r:1});refreshPlaying();const keep=!$('#addMenu').hidden;renderArr();renderSel();if(keep){$('#addMenu').hidden=false;$('#addToggle').setAttribute('aria-expanded','true');const b=document.querySelector(`.addopt[data-add="${CSS.escape(id)}"]`);if(b){b.classList.add('added');b.focus()}}return}
  if(t.id==='newSong'){closeModals();if(playing)stop();setEditing(true);edit(()=>{const s=emptySec('Groove');state.songs.push({id:uid(),name:'Canción nueva',bpm:160,sections:[s],arr:[{s:s.id,r:4}]});cur.song=state.songs.length-1;cur.sec=0});render();$('#songName').focus();$('#songName').select();return}
  if(t.id==='delSong'){if(state.songs.length<2){setStatus('Tiene que quedar al menos una canción');return}
   confirm2(t,()=>{if(playing)stop();edit(()=>{deleted.add(song().id);state.songs.splice(cur.song,1);cur.sec=0;clamp()});render()});return}
@@ -372,6 +374,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.vol
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.querySelector('.modal:not([hidden])')){closeModals();return}
  if(e.key==='Escape'&&!$('#drawer').hidden){openMenu(false);return}
+ if(e.key==='Escape'&&!$('#addMenu').hidden){$('#addMenu').hidden=true;$('#addToggle').setAttribute('aria-expanded','false');$('#addToggle').focus();return}
  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();playing?stop():start()}
  if(isAdmin&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}

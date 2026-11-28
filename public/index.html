@@ -64,7 +64,10 @@
 <section class="band v-songs arr">
   <div class="lhead"><h2 id="arrTitle">Cómo sonará tu selección</h2><span class="note" id="arrNote"></span></div>
   <div class="arrlist" id="arr"></div>
-  <div class="row" id="arrAdd"><select id="addSecSel" aria-label="Parte para añadir"></select><button class="btn" id="addArr" type="button">Añadir</button></div>
+  <div class="addpart" id="arrAdd">
+    <button type="button" class="addtoggle" id="addToggle" aria-expanded="false" aria-controls="addMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg><span id="addLbl">Añadir parte</span></button>
+    <div class="addmenu" id="addMenu" hidden><span class="addhint">Toca una parte para añadirla al final</span><div class="addopts" id="addOpts"></div></div>
+  </div>
   <p class="note" id="dur"></p>
   <button type="button" class="dangerlink edit-only" id="delSong">Borrar esta canción</button>
 </section>
