@@ -234,3 +234,10 @@ body[data-view=sounds] .v-songs,body[data-view=users] .v-songs{display:none!impo
 .mx{grid-template-columns:96px minmax(0,1fr) 46px 36px 36px}
 .mx .ms{width:36px;height:36px}
 @media(max-width:600px){.mx{grid-template-columns:84px minmax(0,1fr) 40px 34px 34px}.mx .ms{width:34px;height:34px}}
+/* ── barras de volumen iguales para todos (el navegador ponía gris en colores claros) ── */
+.mx input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:none;--pct:66%}
+.mx input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--pct),var(--line2) var(--pct))}
+.mx input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line2)}
+.mx input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--c)}
+.mx input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.mx input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}

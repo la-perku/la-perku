@@ -148,7 +148,7 @@ const IC_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V
 const IC_SOLO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>';
 function msBtns(ins){const m=mute.has(ins.id),s=solo.has(ins.id);return `<button type="button" class="ms${m?' on':''}" data-m="${ins.id}" aria-pressed="${m}" aria-label="${m?'Activar':'Silenciar'} ${ins.name}" title="${m?'Activar':'Silenciar'}">${m?IC_OFF:IC_ON}</button><button type="button" class="ms${s?' on s':''}" data-so="${ins.id}" aria-pressed="${s}" aria-label="Escuchar solo ${ins.name}" title="Escuchar solo">${IC_SOLO}</button>`}
 const VOL=id=>state.vol&&state.vol[id]!=null?state.vol[id]:1;
-function renderMixer(){$('#mixer').innerHTML=INST.map(i=>{const v=Math.round(VOL(i.id)*100);return `<div class="mx" style="--c:${i.color}"><span>${i.name}</span><input type="range" min="0" max="150" step="5" value="${v}" data-vol="${i.id}" aria-label="Volumen de ${i.name}"><output>${v}%</output>${msBtns(i)}</div>`}).join('')}
+function renderMixer(){$('#mixer').innerHTML=INST.map(i=>{const v=Math.round(VOL(i.id)*100);return `<div class="mx" style="--c:${i.color}"><span>${i.name}</span><input type="range" min="0" max="150" step="5" value="${v}" style="--pct:${v/1.5}%" data-vol="${i.id}" aria-label="Volumen de ${i.name}"><output>${v}%</output>${msBtns(i)}</div>`}).join('')}
 function renderSounds(){
  const cr=Object.values(state.credits||{});$('#credits').textContent=cr.length?'Sonidos de Freesound. '+cr.join(' · '):'';
  $('#sounds').innerHTML=INST.map(ins=>`<div class="si" style="--c:${ins.color}"><h3>${ins.name}</h3>${ins.strokes.map((st,k)=>{const key=ins.id+'.'+(k+1),smp=state.samples[key];
@@ -345,7 +345,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='secMeter'){const [bp,sb]=t.value.split('-').map(Number);edit(()=>{const s=sec(),bt=s.steps/s.sub;resize(s,bt*sb,sb);s.bpb=bp});renderTabs();renderEditor();renderArr();return}
  if(t.id==='secBeats'){const bt=+t.value;edit(()=>{const s=sec();resize(s,bt*s.sub,s.sub)});renderEditor();renderArr();return}
 });
-document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.vol)return;state.vol=state.vol||{};state.vol[t.dataset.vol]=+t.value/100;t.nextElementSibling.textContent=t.value+'%';applyGains()});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.vol)return;state.vol=state.vol||{};state.vol[t.dataset.vol]=+t.value/100;t.style.setProperty('--pct',(t.value/1.5)+'%');t.nextElementSibling.textContent=t.value+'%';applyGains()});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.vol){dirty();const [id]=[e.target.dataset.vol];const i=INST.find(x=>x.id===id);if(!playing)preview(id,i.strokes.length>1&&id!=='zurdo'&&id!=='contra'&&id!=='cort'&&id!=='tamb'?2:1)}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.querySelector('.modal:not([hidden])')){closeModals();return}
