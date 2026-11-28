@@ -1,0 +1,320 @@
+/* La Perku · app */
+{
+const INST=[
+ {id:'repe',name:'Repe',short:'Repe',color:'#d7261e',lvl:.85,strokes:[{n:'Normal',l:'dot'},{n:'Fuerte',l:'acc'},{n:'Mano',l:'hand'}]},
+ {id:'caja',name:'Caja',short:'Caja',color:'#e8760a',lvl:.55,strokes:[{n:'Normal',l:'dot'},{n:'Fuerte',l:'acc'}]},
+ {id:'zurdo',name:'Zurdo',short:'Zurdo',color:'#3a2a8c',lvl:1,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
+ {id:'contra',name:'Contra',short:'Contra',color:'#6b4bd0',lvl:.9,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
+ {id:'cort',name:'Cortadores',short:'Cort.',color:'#2a76cf',lvl:.8,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
+ {id:'tamb',name:'Tamborines',short:'Tamb.',color:'#c99a00',lvl:.55,strokes:[{n:'Golpe',l:'dot'},{n:'Apagado',l:'mute'}]}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const CH={'.':0,'o':1,'n':1,'F':2,'x':2,'m':3};
+function pat(o,steps){const t={};INST.forEach(i=>{const s=o[i.id]||'';t[i.id]=Array.from({length:steps},(_,k)=>CH[s[k]]||0)});return t}
+let state={songs:[],samples:{},credits:{},vol:{}};
+const cur={song:0,sec:0,view:'grid',mode:'sec'};
+const mute=new Set(),solo=new Set();
+let hist=[],isDirty=false,samplesDirty=false;
+const deleted=new Set();
+
+let isAdmin=false,me=null,users=[];
+const norm=s=>String(s||'').trim().toLowerCase();
+const CFG=window.LAPERKU_CONFIG||{};
+const DOMAIN='laperku.app';
+const EMAIL=u=>u+'@'+DOMAIN, PASS=u=>'laperku:'+u;
+const CK='laperku-cache';
+let sb=null;
+try{if(window.supabase&&CFG.url&&CFG.anonKey&&!/TU[-_]/.test(CFG.url+CFG.anonKey))sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'laperku-auth'}})}catch(e){}
+function setNet(off){$('#net').hidden=!off}
+function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
+function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol}))}catch(e2){}}}
+function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0()}
+function clamp0(){cur.song=Math.max(0,Math.min(cur.song,state.songs.length-1));cur.sec=0}
+async function load(){
+ const [s,t]=await Promise.all([sb.from('songs').select('id,name,position,data').order('position'),sb.from('settings').select('key,value')]);
+ if(s.error)throw s.error;if(t.error)throw t.error;
+ const set=Object.fromEntries(t.data.map(r=>[r.key,r.value]));
+ useData({songs:s.data.map(r=>Object.assign({id:r.id,name:r.name},r.data)),samples:set.samples,credits:set.credits,vol:set.vol});
+ writeCache();setNet(false);
+}
+function enter(){isAdmin=me.role==='admin';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);$('#whoName').textContent=me.name+' · '+(isAdmin?'admin':'músico');$('#discard').hidden=true;render();if(isAdmin)loadUsers()}
+async function membership(){const {data,error}=await sb.rpc('claim_membership');if(error)throw error;return data}
+async function startSession(user){
+ let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
+ if(!m){await sb.auth.signOut();return false}
+ me={id:user.id,name:m.username,role:m.role};
+ try{await load()}catch(e){const c=readCache();if(c&&c.songs){useData(c);setNet(true)}}
+ enter();return true;
+}
+async function leave(){if(playing)stop();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(CK)}catch(e){}me=null;isAdmin=false;users=[];useData({});document.body.classList.remove('in','is-admin');$('#lu').value='';$('#lpw').value='';$('#lerr').textContent=''}
+async function loadUsers(){if(!isAdmin||!sb)return;
+ const [m,i]=await Promise.all([sb.from('members').select('user_id,username'),sb.from('invites').select('username,role').order('username')]);
+ if(m.error||i.error){$('#users').innerHTML='<p class="empty">No se pudo cargar la lista de usuarios.</p>';return}
+ const act=new Set(m.data.map(x=>x.username));users=i.data.map(x=>({username:x.username,role:x.role,active:act.has(x.username)}));renderUsers()}
+function renderUsers(){$('#users').innerHTML=users.map((u,k)=>`<div class="urow" style="--c:${u.role==='admin'?'var(--red)':'var(--line2)'}"><b>${esc(u.username)}</b><span>${u.role==='admin'?'Admin':'Normal'}${me&&u.username===me.name?' · tú':u.active?'':' · aún no ha entrado'}</span><button type="button" class="btn" data-urm="${k}">Quitar</button></div>`).join('')}
+async function boot(){
+ if(!sb){$('#lerr').textContent='Falta configurar Supabase en js/config.js';return}
+ let sess=null;try{sess=(await sb.auth.getSession()).data.session}catch(e){}
+ if(sess&&sess.user){try{if(await startSession(sess.user))return}catch(e){}}
+ setTimeout(()=>{try{$('#lu').focus()}catch(e){}},50);
+}
+const song=()=>state.songs[cur.song];
+const sec=()=>song().sections[cur.sec];
+function setStatus(t){$('#status').textContent=t}
+function dirty(){if(!isAdmin)return;isDirty=true;setStatus('Cambios sin guardar');$('#discard').hidden=false}
+function edit(fn){hist.push(JSON.stringify(state.songs));if(hist.length>80)hist.shift();fn();dirty()}
+function undo(){if(!hist.length)return;state.songs=JSON.parse(hist.pop());clamp();dirty();render()}
+function clamp(){cur.song=Math.max(0,Math.min(cur.song,state.songs.length-1));if(!state.songs.length){cur.sec=0;return}cur.sec=Math.max(0,Math.min(cur.sec,song().sections.length-1))}
+function confirm2(btn,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.t;fn()}else{btn.dataset.t=btn.textContent;btn.dataset.armed=1;btn.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.t}},2600)}}
+
+/* ---------- render ---------- */
+function render(){
+ if(!state.songs.length){document.body.classList.add('nosongs');$('#songSel').innerHTML='';$('#songName').value='';$('#editorBox').innerHTML='<p class="empty">Todavía no hay canciones.'+(isAdmin?' Crea la primera con «Nueva canción».':'')+'</p>';renderMixer();renderSounds();renderUsers();return}
+ document.body.classList.remove('nosongs');renderSongBar();renderTabs();renderEditor();renderMixer();renderArr();renderSounds();renderUsers()}
+function renderSongBar(){
+ $('#songSel').innerHTML=state.songs.map((s,k)=>`<option value="${k}"${k===cur.song?' selected':''}>${esc(s.name)}</option>`).join('');
+ $('#songName').value=song().name;$('#bpm').value=song().bpm;$('#bpmR').value=song().bpm;
+ if(isDirty)setStatus('Cambios sin guardar');
+}
+function renderTabs(){
+ $('#secTabs').innerHTML=song().sections.map((s,k)=>`<button type="button" data-sec="${k}" class="${k===cur.sec?'on':''}">${esc(s.name)}</button>`).join('')+`<button type="button" id="newSec" class="admin-only">+ Sección</button>`;
+ const sc=sec(),bp=BPB(sc),bt=sc.steps/sc.sub;$('#secName').value=sc.name;$('#secMeter').value=bp+'-'+sc.sub;
+ const opts=[...new Set([1,2,4,6,8,12,16,24,32,bt])].sort((a,b)=>a-b);
+ $('#secBeats').innerHTML=opts.map(v=>`<option value="${v}"${v===bt?' selected':''}>${v%bp===0?(v/bp)+(v/bp===1?' compás':' compases'):v+(v===1?' tiempo':' tiempos')}</option>`).join('');
+ document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.view===cur.view));
+}
+const GL={dot:'<i></i>',acc:'<i>&gt;</i>',mute:'<i>×</i>',hand:'<i>m</i>'};
+function renderEditor(){$('#editorBox').innerHTML=cur.view==='grid'?gridHTML():scoreSVG()}
+function gridHTML(){
+ const s=sec(),n=s.steps,b=s.sub,bb=b*BPB(s);
+ let h=`<div class="scroll gridwrap"><div class="grid" style="grid-template-columns:var(--hw) repeat(${n},minmax(34px,1fr))"><div class="corner"></div>`;
+ for(let k=0;k<n;k++){const bar=k%bb===0,beat=k%b===0;h+=`<div class="num${bar?' b':''}">${bar?'c'+(k/bb+1):beat?(k%bb)/b+1:'·'}</div>`}
+ INST.forEach((ins,i)=>{
+  h+=`<div class="rh" style="--c:${ins.color}"><span class="nm"><b>${ins.name}</b><i>${ins.short}</i></span><button type="button" class="ms${mute.has(ins.id)?' on':''}" data-m="${ins.id}" aria-label="Silenciar ${ins.name}">M</button><button type="button" class="ms${solo.has(ins.id)?' on s':''}" data-so="${ins.id}" aria-label="Escuchar solo ${ins.name}">S</button><button type="button" class="ms admin-only" data-clr="${i}" aria-label="Vaciar fila de ${ins.name}">×</button></div>`;
+  const tr=s.tracks[ins.id];
+  for(let k=0;k<n;k++){const v=tr[k],st=v?ins.strokes[v-1]:null;
+   h+=`<button type="button" class="cell${st?' '+st.l:''}${k%b===0?' bt':''}${k%bb===0?' bar':''}" style="--c:${ins.color}" data-i="${i}" data-s="${k}" aria-label="${ins.name} paso ${k+1}: ${st?st.n:'vacío'}">${st?GL[st.l]:''}</button>`}
+ });
+ return h+'</div></div>';
+}
+function scoreSVG(){
+ const s=sec(),n=s.steps,b=s.sub,bb=b*BPB(s),L=112,SW=34,RH=64,T=10,W=L+n*SW+16,H=T+INST.length*RH+8;
+ let g=`<div class="scroll svgwrap"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Partitura de ${esc(s.name)}">`;
+ for(let k=0;k<n;k++)g+=`<rect class="ph" data-s="${k}" x="${L+k*SW}" y="0" width="${SW}" height="${H}"/>`;
+ INST.forEach((ins,i)=>{
+  const y=T+i*RH+40,tr=s.tracks[ins.id],ink='currentColor';
+  g+=`<text x="10" y="${y+5}" font-size="14" font-weight="800" fill="${ins.color}">${ins.name}</text>`;
+  g+=`<line x1="${L-6}" x2="${W-12}" y1="${y}" y2="${y}" stroke="${ink}" stroke-width="1.2" opacity=".55"/>`;
+  for(const k of [...Array(Math.floor(n/bb)+1).keys()].map(j=>j*bb).concat(n%bb?[n]:[]))g+=`<line x1="${L+k*SW-2}" x2="${L+k*SW-2}" y1="${y-16}" y2="${y+16}" stroke="${ink}" stroke-width="${k===0||k===n?2:1.2}" opacity=".7"/>`;
+  for(let gs=0;gs<n;gs+=b){
+   const idx=[];for(let k=gs;k<gs+b&&k<n;k++)if(tr[k])idx.push(k);
+   const sx=k=>L+k*SW+SW/2+5.5;
+   if(!idx.length){const cx=L+(gs+b/2)*SW;g+=`<path d="M${cx-3} ${y-12} l6 6 l-5 5 l5 6 c-5 -2 -8 1 -4 5" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>`;continue}
+   idx.forEach(k=>{const v=tr[k],l=ins.strokes[v-1].l,x=L+k*SW+SW/2;
+    if(l==='mute')g+=`<path d="M${x-5} ${y-4.5} L${x+5} ${y+4.5} M${x-5} ${y+4.5} L${x+5} ${y-4.5}" stroke="${ink}" stroke-width="2.2"/>`;
+    else g+=`<ellipse cx="${x}" cy="${y}" rx="6" ry="4.4" transform="rotate(-20 ${x} ${y})" fill="${l==='hand'?'var(--panel)':ink}" stroke="${ink}" stroke-width="1.8"/>`;
+    g+=`<line x1="${x+5.5}" x2="${x+5.5}" y1="${y-1}" y2="${y-28}" stroke="${ink}" stroke-width="1.5"/>`;
+    if(l==='acc')g+=`<path d="M${x-6} ${y-40} L${x+6} ${y-35.5} L${x-6} ${y-31}" fill="none" stroke="${ins.color}" stroke-width="2.6" stroke-linejoin="round"/>`;
+   });
+   if(idx.length>1){const a=sx(idx[0])-.75,z=sx(idx[idx.length-1])+.75;g+=b===3?`<rect x="${a}" y="${y-29}" width="${z-a}" height="3.6" fill="${ink}"/><text x="${(a+z)/2}" y="${y+17}" font-size="11" font-weight="800" text-anchor="middle" fill="${ink}">3</text>`:`<rect x="${a}" y="${y-29}" width="${z-a}" height="3.6" fill="${ink}"/><rect x="${a}" y="${y-23.5}" width="${z-a}" height="3.6" fill="${ink}"/>`}
+   else if(!(b===3&&tr[gs]&&idx[0]===gs)){const x=sx(idx[0]);g+=`<path d="M${x} ${y-28} q2 6 8 9${b===3?'':` M${x} ${y-22} q2 6 8 9`}" fill="none" stroke="${ink}" stroke-width="2"/>`}
+  }
+  for(let k=0;k<n;k++)g+=`<rect class="hit" data-i="${i}" data-s="${k}" x="${L+k*SW}" y="${y-30}" width="${SW}" height="48" rx="4"><title>${ins.name} paso ${k+1}</title></rect>`;
+ });
+ return g+'</svg></div><p class="note" style="margin:8px 0 0">Partitura simplificada: cabeza negra = normal o abierto, × = apagado, cabeza blanca = mano, &gt; = fuerte. Toca encima de la línea para editar.</p>';
+}
+const BPB=s=>s.bpb||2;
+function stepSec(s,bpm){return 60/bpm/s.sub}
+function renderArr(){
+ const so=song(),by=Object.fromEntries(so.sections.map(s=>[s.id,s]));
+ $('#arr').innerHTML=so.arr.length?so.arr.map((a,k)=>{const s=by[a.s];if(!s)return'';return `<div class="chip"><span class="n">${k+1}</span><b>${esc(s.name)}</b><span class="x">×${a.r}</span><button type="button" class="admin-only" data-ar="${k}" data-op="-" aria-label="Una vez menos">−</button><button type="button" class="admin-only" data-ar="${k}" data-op="+" aria-label="Una vez más">+</button><button type="button" class="admin-only" data-ar="${k}" data-op="l" aria-label="Mover antes">←</button><button type="button" class="admin-only" data-ar="${k}" data-op="r" aria-label="Mover después">→</button><button type="button" class="admin-only" data-ar="${k}" data-op="x" aria-label="Quitar">✕</button></div>`}).join(''):'<p class="empty">La estructura está vacía: añade secciones para tocar la canción entera.</p>';
+ $('#addSecSel').innerHTML=so.sections.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+ let t=0;so.arr.forEach(a=>{const s=by[a.s];if(s)t+=s.steps*a.r*stepSec(s,so.bpm)});
+ $('#dur').textContent=`Duración aprox. ${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,'0')}`;
+}
+const VOL=id=>state.vol&&state.vol[id]!=null?state.vol[id]:1;
+function renderMixer(){$('#mixer').innerHTML=INST.map(i=>{const v=Math.round(VOL(i.id)*100);return `<label class="mx" style="--c:${i.color}"><span>${i.name}</span><input type="range" min="0" max="150" step="5" value="${v}" data-vol="${i.id}" aria-label="Volumen de ${i.name}"><output>${v}%</output></label>`}).join('')}
+function renderSounds(){
+ const cr=Object.values(state.credits||{});$('#credits').textContent=cr.length?'Sonidos de Freesound. '+cr.join(' · '):'';
+ $('#sounds').innerHTML=INST.map(ins=>`<div class="si" style="--c:${ins.color}"><h3>${ins.name}</h3>${ins.strokes.map((st,k)=>{const key=ins.id+'.'+(k+1),smp=state.samples[key];
+  return `<div class="st"><span class="lbl">${st.n}<small>${smp?'Grabación · '+Math.round(smp.length*.75/1024)+' KB':'Sintético'}</small></span><button type="button" data-try="${key}">Probar</button><label class="admin-only">Cargar<input type="file" accept="audio/*" data-key="${key}"></label>${smp?`<button type="button" class="admin-only" data-rm="${key}">Quitar</button>`:''}</div>`}).join('')}</div>`).join('');
+}
+
+/* ---------- audio ---------- */
+let ctx=null,master,gains={},noiseBuf,bufs={};
+function ensureAudio(){
+ if(!ctx){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
+  master=ctx.createGain();master.gain.value=.8;master.connect(comp);comp.connect(ctx.destination);
+  INST.forEach(i=>{const g=ctx.createGain();g.connect(master);gains[i.id]=g});
+  noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
+  applyGains();Object.keys(state.samples).forEach(loadBuf);
+ }
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+}
+function applyGains(){if(!ctx)return;INST.forEach(i=>{const on=solo.size?solo.has(i.id):!mute.has(i.id);gains[i.id].gain.setTargetAtTime(on?i.lvl*VOL(i.id):0,ctx.currentTime,.01)})}
+function loadBuf(key){const b64=state.samples[key];if(!b64||!ctx)return;try{const bin=atob(b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);ctx.decodeAudioData(u.buffer,b=>{bufs[key]=b},()=>{})}catch(e){}}
+function env(g,t,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dec)}
+function tone(t,f0,f1,drop,dec,type,peak,dest){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+drop);env(g,t,peak,dec);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dec+.05)}
+function noise(t,type,f,q,dec,peak,dest){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;env(g,t,peak,dec);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random()*.5);s.stop(t+dec+.05)}
+function surdo(f,open,t,d){tone(t,f*1.8,f,.07,open?1.1:.17,'sine',1,d);tone(t,f*3.1,f*2.2,.03,open?.3:.08,'sine',.22,d);noise(t,'lowpass',700,.7,.035,.4,d)}
+const SYN={
+ repe:(t,v,d)=>{if(v===1){tone(t,520,400,.02,.15,'triangle',.55,d);noise(t,'highpass',3500,.7,.05,.25,d)}
+  else if(v===2){tone(t,570,410,.02,.24,'triangle',.95,d);tone(t,1500,900,.01,.05,'square',.16,d);noise(t,'bandpass',2600,.9,.13,.75,d)}
+  else{tone(t,370,300,.03,.2,'sine',.5,d);noise(t,'lowpass',2200,.7,.03,.22,d)}},
+ caja:(t,v,d)=>{const a=v===2;noise(t,'highpass',a?1700:2600,.6,a?.22:.08,a?.95:.3,d);noise(t,'bandpass',5200,1.2,a?.12:.04,a?.45:.12,d);tone(t,330,190,.03,a?.09:.04,'triangle',a?.5:.14,d)},
+ zurdo:(t,v,d)=>surdo(52,v===1,t,d),
+ contra:(t,v,d)=>surdo(66,v===1,t,d),
+ cort:(t,v,d)=>surdo(84,v===1,t,d),
+ tamb:(t,v,d)=>{if(v===1){tone(t,1080,840,.015,.09,'triangle',.6,d);noise(t,'highpass',5000,.8,.025,.35,d)}else{tone(t,920,760,.01,.035,'triangle',.4,d);noise(t,'bandpass',3000,1,.02,.2,d)}}
+};
+function hit(id,v,t){const key=id+'.'+v,b=bufs[key],d=gains[id];if(b){const s=ctx.createBufferSource();s.buffer=b;s.connect(d);s.start(t)}else SYN[id](t,v,d)}
+function preview(id,v){ensureAudio();const d=gains[id],on=solo.size?solo.has(id):!mute.has(id);if(!on){const g=ctx.createGain();g.gain.value=INST.find(i=>i.id===id).lvl*VOL(id);g.connect(master);const key=id+'.'+v;if(bufs[key]){const s=ctx.createBufferSource();s.buffer=bufs[key];s.connect(g);s.start()}else SYN[id](ctx.currentTime+.01,v,g)}else hit(id,v,ctx.currentTime+.01)}
+
+/* ---------- transport ---------- */
+let playing=false,timer=null,nextT=0,pos=null,q=[],endAt=0;
+function playList(){const so=song();if(cur.mode==='sec')return null;const out=[];so.arr.forEach(a=>{const si=so.sections.findIndex(x=>x.id===a.s);if(si>=0)for(let k=0;k<a.r;k++)out.push(si)});return out}
+function start(){ensureAudio();const list=playList();if(list&&!list.length){setStatus('Añade secciones a la estructura para tocar la canción entera');return}
+ pos={list,li:0,step:0};endAt=0;nextT=ctx.currentTime+.08;playing=true;timer=setInterval(tick,25);tick();requestAnimationFrame(draw);$('#play').textContent='■ Parar'}
+function stop(){playing=false;clearInterval(timer);q=[];document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll('.tabs .playing').forEach(e=>e.classList.remove('playing'));$('#play').textContent='▶ Tocar'}
+function tick(){
+ if(!playing)return;const so=song();
+ while(!endAt&&nextT<ctx.currentTime+.12){
+  const si=pos.list?pos.list[pos.li]:cur.sec,s=so.sections[si];if(!s){stop();return}
+  if(pos.step>=s.steps){pos.step=0;if(pos.list){pos.li++;if(pos.li>=pos.list.length){endAt=nextT;break}}continue}
+  INST.forEach(i=>{const v=s.tracks[i.id][pos.step];if(v)hit(i.id,v,nextT)});
+  q.push({t:nextT,si,step:pos.step});nextT+=stepSec(s,so.bpm);pos.step++;
+ }
+ if(endAt&&ctx.currentTime>endAt+.3)stop();
+}
+function draw(){
+ if(!playing)return;
+ while(q.length&&q[0].t<=ctx.currentTime){const e=q.shift();
+  if(cur.mode==='song'&&e.si!==cur.sec){cur.sec=e.si;renderTabs();renderEditor()}
+  document.querySelectorAll('.now').forEach(x=>x.classList.remove('now'));
+  document.querySelectorAll(`.cell[data-s="${e.step}"],.ph[data-s="${e.step}"]`).forEach(x=>x.classList.add('now'));
+  document.querySelectorAll('.tabs [data-sec]').forEach(x=>x.classList.toggle('playing',+x.dataset.sec===e.si));
+ }
+ requestAnimationFrame(draw);
+}
+
+/* ---------- samples upload ---------- */
+function wav(data,sr){const b=new ArrayBuffer(44+data.length*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+data.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,data.length*2,true);
+ for(let i=0;i<data.length;i++){const s=Math.max(-1,Math.min(1,data[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Uint8Array(b)}
+function b64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+async function loadFile(key,file){
+ ensureAudio();setStatus('Procesando sonido…');
+ try{
+  const src=await new Promise((res,rej)=>file.arrayBuffer().then(a=>ctx.decodeAudioData(a,res,rej)).catch(rej));
+  const ch=src.getChannelData(0);let pk=0;for(let k=0;k<ch.length;k++)pk=Math.max(pk,Math.abs(ch[k]));
+  let st=0;while(st<ch.length&&Math.abs(ch[st])<pk*.04)st++;
+  const off0=Math.max(0,st/src.sampleRate-.004),len=Math.min(1.4,src.duration-off0),SR=22050;
+  const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.ceil(len*SR),SR);
+  const bs=off.createBufferSource();bs.buffer=src;bs.connect(off.destination);bs.start(0,off0,len);
+  const out=await off.startRendering(),d=out.getChannelData(0);let p=0;for(let k=0;k<d.length;k++)p=Math.max(p,Math.abs(d[k]));
+  const gn=p>0?.95/p:1,fade=Math.floor(SR*.04);for(let k=0;k<d.length;k++){d[k]*=gn;const r=d.length-k;if(r<fade)d[k]*=r/fade}
+  state.samples[key]=b64(wav(d,SR));samplesDirty=true;loadBuf(key);dirty();renderSounds();setStatus('Sonido cargado. Guarda para que lo tenga todo el grupo');
+  setTimeout(()=>{const [id,v]=key.split('.');preview(id,+v)},150);
+ }catch(e){setStatus('No se pudo leer ese archivo de audio')}
+}
+
+/* ---------- save ---------- */
+async function save(){
+ if(!isAdmin||!sb)return;setStatus('Guardando…');
+ try{
+  const rows=state.songs.map((s,i)=>({id:s.id,name:s.name,position:i,data:{bpm:s.bpm,sections:s.sections,arr:s.arr},updated_by:me.id,updated_at:new Date().toISOString()}));
+  if(rows.length){const r=await sb.from('songs').upsert(rows);if(r.error)throw r.error}
+  if(deleted.size){const r=await sb.from('songs').delete().in('id',[...deleted]);if(r.error)throw r.error}
+  const set=[{key:'credits',value:state.credits||{}},{key:'vol',value:state.vol||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});
+  const r2=await sb.from('settings').upsert(set);if(r2.error)throw r2.error;
+  isDirty=false;samplesDirty=false;deleted.clear();writeCache();setNet(false);$('#discard').hidden=true;setStatus('Guardado para todo el grupo');
+ }catch(e){setStatus(navigator.onLine===false?'Sin conexión: no se ha podido guardar. Prueba cuando tengas internet':'No se pudo guardar: '+((e&&e.message)||'error'))}
+}
+async function discard(){if(playing)stop();setStatus('Cargando la versión guardada…');try{await load();$('#discard').hidden=true;render();setStatus('Mostrando la versión guardada')}catch(e){setStatus('Sin conexión: no se puede recargar ahora')}}
+
+/* ---------- events ---------- */
+function resize(s,steps,sub){const os=s.sub;INST.forEach(i=>{const a=s.tracks[i.id]||[],o=new Array(steps).fill(0);a.forEach((v,k)=>{if(!v)return;const j=k*sub/os;if(Number.isInteger(j)&&j<steps)o[j]=v});s.tracks[i.id]=o});s.steps=steps;s.sub=sub}
+function emptySec(name){return {id:uid(),name,steps:48,sub:3,bpb:4,tracks:pat({},48)}}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,[data-i],label');if(!t)return;
+ if(t.matches('[data-i][data-s]')){const i=+t.dataset.i,k=+t.dataset.s,ins=INST[i];
+  if(!isAdmin){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
+  edit(()=>{const tr=sec().tracks[ins.id];tr[k]=(tr[k]+1)%(ins.strokes.length+1)});
+  const v=sec().tracks[ins.id][k];renderEditor();if(v)preview(ins.id,v);return}
+ if(t.id==='play'){playing?stop():start();return}
+ if(t.dataset.mode){cur.mode=t.dataset.mode;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b===t));if(playing){stop();start()}return}
+ if(t.dataset.view){cur.view=t.dataset.view;renderTabs();renderEditor();return}
+ if(t.dataset.sec!==undefined){cur.sec=+t.dataset.sec;renderTabs();renderEditor();return}
+ if(t.id==='newSec'){edit(()=>{song().sections.push(emptySec('Sección '+(song().sections.length+1)));cur.sec=song().sections.length-1});render();return}
+ if(t.id==='dupSec'){edit(()=>{const c=JSON.parse(JSON.stringify(sec()));c.id=uid();c.name+=' (copia)';song().sections.splice(cur.sec+1,0,c);cur.sec++});render();return}
+ if(t.id==='delSec'){if(song().sections.length<2){setStatus('Una canción necesita al menos una sección');return}
+  confirm2(t,()=>{edit(()=>{const id=sec().id;song().sections.splice(cur.sec,1);song().arr=song().arr.filter(a=>a.s!==id);clamp()});if(playing)stop();render()});return}
+ if(t.dataset.m){const id=t.dataset.m;mute.has(id)?mute.delete(id):mute.add(id);applyGains();renderEditor();return}
+ if(t.dataset.so){const id=t.dataset.so;solo.has(id)?solo.delete(id):solo.add(id);applyGains();renderEditor();return}
+ if(t.dataset.clr){const ins=INST[+t.dataset.clr];edit(()=>{sec().tracks[ins.id].fill(0)});renderEditor();return}
+ if(t.dataset.ar){const k=+t.dataset.ar,op=t.dataset.op;edit(()=>{const a=song().arr;
+  if(op==='+')a[k].r=Math.min(32,a[k].r+1);if(op==='-')a[k].r=Math.max(1,a[k].r-1);
+  if(op==='l'&&k>0)[a[k-1],a[k]]=[a[k],a[k-1]];if(op==='r'&&k<a.length-1)[a[k+1],a[k]]=[a[k],a[k+1]];if(op==='x')a.splice(k,1)});renderArr();return}
+ if(t.id==='addArr'){const id=$('#addSecSel').value;if(id){edit(()=>song().arr.push({s:id,r:1}));renderArr()}return}
+ if(t.id==='newSong'){if(playing)stop();edit(()=>{const s=emptySec('Groove');state.songs.push({id:uid(),name:'Canción nueva',bpm:160,sections:[s],arr:[{s:s.id,r:4}]});cur.song=state.songs.length-1;cur.sec=0});render();$('#songName').focus();$('#songName').select();return}
+ if(t.id==='delSong'){if(state.songs.length<2){setStatus('Tiene que quedar al menos una canción');return}
+  confirm2(t,()=>{if(playing)stop();edit(()=>{deleted.add(song().id);state.songs.splice(cur.song,1);cur.sec=0;clamp()});render()});return}
+ if(t.id==='logout'){leave();return}
+ if(t.dataset.urm!==undefined){const u=users[+t.dataset.urm];if(!u)return;if(me&&u.username===me.name){umsg('No puedes quitarte a ti mismo');return}if(u.role==='admin'&&users.filter(x=>x.role==='admin').length<2){umsg('Tiene que quedar al menos un admin');return}
+  confirm2(t,async()=>{const a=await sb.from('invites').delete().eq('username',u.username);const b=await sb.from('members').delete().eq('username',u.username);umsg(a.error||b.error?'No se pudo quitar el usuario':u.username+' ya no puede entrar');loadUsers()});return}
+ if(!isAdmin&&/^(undo|save|discard|newSong|delSong|newSec|dupSec|delSec|addArr)$/.test(t.id))return;
+ if(t.id==='undo'){undo();return}
+ if(t.id==='save'){save();return}
+ if(t.id==='discard'){discard();return}
+ if(t.dataset.try){const [id,v]=t.dataset.try.split('.');preview(id,+v);return}
+ if(t.dataset.rm){delete state.samples[t.dataset.rm];delete bufs[t.dataset.rm];samplesDirty=true;dirty();renderSounds();return}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.matches('input[type=file][data-key]')&&t.files[0]){loadFile(t.dataset.key,t.files[0]);t.value='';return}
+ if(t.id==='songSel'){if(playing)stop();cur.song=+t.value;cur.sec=0;render();return}
+ if(t.id==='songName'){const v=t.value.trim()||'Sin nombre';edit(()=>song().name=v);renderSongBar();return}
+ if(t.id==='secName'){const v=t.value.trim()||'Sección';edit(()=>sec().name=v);renderTabs();renderArr();return}
+ if(t.id==='secMeter'){const [bp,sb]=t.value.split('-').map(Number);edit(()=>{const s=sec(),bt=s.steps/s.sub;resize(s,bt*sb,sb);s.bpb=bp});renderTabs();renderEditor();renderArr();return}
+ if(t.id==='secBeats'){const bt=+t.value;edit(()=>{const s=sec();resize(s,bt*s.sub,s.sub)});renderEditor();renderArr();return}
+});
+function setBpm(v){if(!state.songs.length)return;v=Math.max(50,Math.min(200,Math.round(+v||100)));if(v===song().bpm)return;edit(()=>song().bpm=v);$('#bpm').value=v;$('#bpmR').value=v;renderArr()}
+$('#bpm').addEventListener('change',e=>setBpm(e.target.value));
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.vol)return;state.vol=state.vol||{};state.vol[t.dataset.vol]=+t.value/100;t.nextElementSibling.textContent=t.value+'%';applyGains()});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.vol){dirty();const [id]=[e.target.dataset.vol];const i=INST.find(x=>x.id===id);if(!playing)preview(id,i.strokes.length>1&&id!=='zurdo'&&id!=='contra'&&id!=='cort'&&id!=='tamb'?2:1)}});
+let bpm0=null;
+$('#bpmR').addEventListener('input',e=>{if(!state.songs.length)return;if(bpm0===null)bpm0=JSON.stringify(state.songs);song().bpm=+e.target.value;$('#bpm').value=e.target.value});
+$('#bpmR').addEventListener('change',()=>{if(bpm0!==null){hist.push(bpm0);bpm0=null}dirty();renderArr()});
+document.addEventListener('keydown',e=>{
+ if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();playing?stop():start()}
+ if(isAdmin&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+});
+function umsg(t){$('#umsg').textContent=t}
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const n=norm($('#lu').value),p=norm($('#lpw').value),err=$('#lerr'),btn=e.submitter||$('#loginForm button');
+ err.textContent='';if(!n||n!==p){err.textContent='Usuario o contraseña incorrectos';return}
+ if(!sb){err.textContent='Falta configurar Supabase en js/config.js';return}
+ btn.disabled=true;const old=btn.textContent;btn.textContent='Entrando…';
+ try{
+  let r=await sb.auth.signInWithPassword({email:EMAIL(n),password:PASS(n)});
+  if(r.error&&/invalid/i.test(r.error.message||'')){const s=await sb.auth.signUp({email:EMAIL(n),password:PASS(n)});if(!s.error&&s.data.session)r={data:{user:s.data.user}};}
+  if(r.error||!r.data||!r.data.user){err.textContent=navigator.onLine===false?'Sin conexión. Para entrar la primera vez necesitas internet':'Usuario o contraseña incorrectos';return}
+  if(!await startSession(r.data.user))err.textContent='Este usuario no tiene acceso a La Perku';
+ }catch(x){err.textContent='No se pudo entrar. Revisa la conexión'}
+ finally{btn.disabled=false;btn.textContent=old}
+});
+$('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin||!sb)return;const n=norm($('#nu').value);
+ if(!/^[a-z0-9._ñ-]{3,20}$/.test(n)){umsg('El nombre debe tener de 3 a 20 letras o números, sin espacios');return}
+ if(users.some(x=>x.username===n)){umsg('Ese usuario ya existe');return}
+ const r=await sb.from('invites').insert({username:n,role:$('#nr').value});
+ if(r.error){umsg('No se pudo añadir: '+r.error.message);return}
+ $('#nu').value='';umsg(n+' ya puede entrar. Su contraseña es '+n);loadUsers()});
+window.addEventListener('online',()=>{if(me&&!isDirty)load().then(render).catch(()=>{})});
+window.addEventListener('offline',()=>setNet(true));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+boot();
+}

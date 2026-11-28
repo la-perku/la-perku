@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Perku</title>
+<meta name="theme-color" content="#0f0d0c">
+<meta name="description" content="Las canciones de la perku: escúchalas enteras o por instrumento.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="La Perku">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" class="sym"><symbol id="lp-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0d0c"/><g fill="#e0241b"><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(0 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(45 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(90 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(135 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(180 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(225 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(270 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="35" fill="#e0241b"/><circle cx="50" cy="50" r="35" fill="none" stroke="#0f0d0c" stroke-width="3"/><path d="M33 36a24 24 0 0 1 20-11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><g stroke="#0f0d0c" stroke-width="5.5" stroke-linecap="round"><line x1="27" y1="76" x2="70" y2="31"/><line x1="73" y1="76" x2="30" y2="31"/></g><circle cx="71" cy="30" r="6.5" fill="#0f0d0c"/><circle cx="29" cy="30" r="6.5" fill="#0f0d0c"/></symbol></svg>
+<div id="login" class="login"><form id="loginForm" autocomplete="on"><svg class="mark big" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><h1>La Perku</h1><p>Las canciones de la perku. Entra con tu usuario.</p><label>Usuario<input id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input id="lpw" name="password" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Entrar</button><p id="lerr" class="lerr" role="alert"></p></form></div>
+<header class="top band">
+  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName"></span><span id="net" class="offline" hidden>sin conexión</span><button id="logout" type="button">Salir</button></p></div></div><button id="play" type="button">▶ Tocar</button></div>
+  <div class="transport">
+    <div class="seg" id="modeSeg" role="group" aria-label="Qué tocar"><button type="button" data-mode="sec" class="on">Sección</button><button type="button" data-mode="song">Canción entera</button></div>
+    <label class="bpm">BPM <input id="bpm" type="number" min="50" max="200" inputmode="numeric"><input id="bpmR" type="range" min="60" max="180" aria-label="Tempo"></label>
+  </div>
+</header>
+<section class="band songs">
+  <div class="row songrow">
+    <select id="songSel" aria-label="Canción"></select>
+    <input id="songName" class="admin-only" type="text" aria-label="Nombre de la canción">
+    <button class="btn admin-only" id="newSong" type="button">Nueva canción</button>
+    <button class="btn admin-only" id="delSong" type="button">Borrar canción</button>
+  </div>
+  <div class="row saverow admin-only" style="margin-top:10px">
+    <button class="btn" id="undo" type="button">Deshacer</button>
+    <button class="btn primary" id="save" type="button">Guardar para el grupo</button>
+    <span id="status"></span>
+    <button class="btn" id="discard" type="button" hidden>Descartar cambios</button>
+  </div>
+</section>
+<section class="band editor">
+  <div class="tabs" id="secTabs"></div>
+  <div class="row sectools">
+    <input id="secName" class="admin-only" type="text" aria-label="Nombre de la sección">
+    <select id="secMeter" class="admin-only" aria-label="Compás">
+      <option value="2-4">2/4 · semicorcheas</option>
+      <option value="4-3">4/4 · tresillos</option>
+      <option value="4-4">4/4 · semicorcheas</option>
+    </select>
+    <select id="secBeats" class="admin-only" aria-label="Duración"></select>
+    <button class="btn admin-only" id="dupSec" type="button">Duplicar</button>
+    <button class="btn admin-only" id="delSec" type="button">Borrar sección</button>
+    <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-view="grid" class="on">Gráfico</button><button type="button" data-view="score">Partitura</button></div>
+  </div>
+  <div id="editorBox"></div>
+  <p class="legend"><span class="admin-only">Toca una casilla para cambiar el golpe:</span>
+    <span><i class="lg" style="color:var(--red)">●</i>normal / abierto</span>
+    <span><i class="lg" style="background:var(--red);color:#fff">&gt;</i>fuerte (repe y caja)</span>
+    <span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span>
+    <span><i class="lg" style="border:2px solid var(--red);border-radius:50%;color:var(--red)">m</i>mano (repe)</span></p>
+</section>
+<section class="band mix">
+  <h2>Volúmenes</h2>
+  <div class="mixer" id="mixer"></div>
+</section>
+<section class="band arr">
+  <h2>Estructura de la canción</h2>
+  <div class="chips" id="arr"></div>
+  <div class="row admin-only"><select id="addSecSel" aria-label="Sección para añadir"></select><button class="btn" id="addArr" type="button">Añadir a la estructura</button><span id="dur" class="note"></span></div>
+</section>
+<details class="band sndd admin-only" id="usersBox">
+  <summary><h2>Usuarios</h2><span>Quién puede entrar en La Perku</span></summary>
+  <div id="users" class="users"></div>
+  <form id="addUser" class="row" autocomplete="off"><input id="nu" type="text" placeholder="Nombre de usuario" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Nombre del nuevo usuario"><select id="nr" aria-label="Tipo de usuario"><option value="viewer">Normal: ver y escuchar</option><option value="admin">Admin: crear y editar</option></select><button class="btn" type="submit">Añadir</button></form>
+  <p class="note" id="umsg" role="status"></p>
+  <p class="note">La contraseña de cada usuario es su mismo nombre. En cuanto lo añades, ya puede entrar.</p>
+</details>
+<details class="band sndd">
+  <summary><h2>Sonidos</h2><span>Cambiar o probar los golpes</span></summary>
+  <p class="note">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres de Freesound, como los <a href="https://freesound.org/people/BeppeB/sounds/">golpes de repinique de BeppeB</a>, o buscar <a href="https://freesound.org/search/?q=surdo">surdo</a>, <a href="https://freesound.org/search/?q=caixa+samba">caixa</a> y <a href="https://freesound.org/search/?q=tamborim">tamborim</a>. Usad los que tengan licencia CC0 o CC-BY (en ese caso, citad al autor). Al guardar, los sonidos quedan dentro de la página para todo el grupo.</p>
+  <div class="snd" id="sounds"></div>
+  <p class="note" id="credits"></p>
+</details>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
