@@ -125,7 +125,7 @@ function renderEditor(){const box=$('#editorBox'),old=box.querySelector('.scroll
 function gridList(){if(cur.view!=='grid'||!state.songs.length)return null;const l=playList();return l.length>1?l:null}
 function gridAllHTML(L){const so=song(),segs=L.map((si,li)=>({si,li,s:so.sections[si]})).filter(x=>x.s);const n=segs.reduce((a,x)=>a+x.s.steps,0),cnt={};
  let h=`<div class="scroll gridwrap all"><div class="grid" style="grid-template-columns:var(--hw) repeat(${n},minmax(34px,1fr))"><div class="corner"></div>`;
- segs.forEach(x=>{cnt[x.si]=(cnt[x.si]||0)+1;const tot=L.filter(v=>v===x.si).length;h+=`<div class="seglab${x.si===cur.sec?' on':''}" style="grid-column:span ${x.s.steps}"><span>${esc(x.s.name)}${tot>1?' · '+cnt[x.si]+'/'+tot:''}</span></div>`});
+ segs.forEach((x,j)=>{const a=j>0&&segs[j-1].si===x.si?cnt.a+1:1;cnt.a=a;let tot=a;while(segs[j+tot-a+1]&&segs[j+tot-a+1].si===x.si)tot++;h+=`<div class="seglab" style="grid-column:span ${x.s.steps}"><span>${esc(x.s.name)}${tot>1?' · '+a+'/'+tot:''}</span></div>`});
  h+=`<div class="corner"></div>`;
  segs.forEach(({si,li,s})=>{const b=s.sub,bb=b*BPB(s);for(let k=0;k<s.steps;k++){const bar=k%bb===0,beat=k%b===0,cu=cue&&cue.id===s.id&&cue.step===k&&(cue.li==null||cue.li===li);h+=`<div class="num${bar?' b':''}${k===0?' s0':''}${cu?' cue':''}" data-cue="${k}" data-si="${si}" data-li="${li}" role="button" tabindex="0" aria-label="${esc(s.name)}, columna ${k+1}">${cu?'▶':bar?'c'+(k/bb+1):beat?(k%bb)/b+1:'·'}</div>`}});
  INST.forEach((ins,i)=>{
