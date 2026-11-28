@@ -17,6 +17,7 @@
 </head>
 <body>
 <div id="app">
+<div id="colMenu" class="colmenu" role="menu" hidden><button type="button" role="menuitem" data-col="play">▶ Reproducir desde aquí</button><button type="button" role="menuitem" data-col="before">Añadir silencio antes</button><button type="button" role="menuitem" data-col="after">Añadir silencio después</button><button type="button" role="menuitem" data-col="del" class="danger">Borrar esta columna</button></div>
 <div class="edgecap" aria-hidden="true"></div>
 <div class="topbar" id="topbar" aria-hidden="true"><span id="topTitle"></span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" class="sym"><symbol id="lp-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0d0c"/><g fill="#e0241b"><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(0 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(45 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(90 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(135 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(180 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(225 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(270 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="35" fill="#e0241b"/><circle cx="50" cy="50" r="35" fill="none" stroke="#0f0d0c" stroke-width="3"/><path d="M33 36a24 24 0 0 1 20-11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><g stroke="#0f0d0c" stroke-width="5.5" stroke-linecap="round"><line x1="27" y1="76" x2="70" y2="31"/><line x1="73" y1="76" x2="30" y2="31"/></g><circle cx="71" cy="30" r="6.5" fill="#0f0d0c"/><circle cx="29" cy="30" r="6.5" fill="#0f0d0c"/></symbol></svg>
@@ -56,7 +57,7 @@
     <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-view="grid" class="on">Gráfico</button><button type="button" data-view="score">Partitura</button></div>
   </div>
   <div id="editorBox"></div>
-  <p class="legend"><span class="edit-only">Toca una casilla para cambiar el golpe:</span>
+  <p class="legend"><span class="cuehint">Toca un número de arriba para que empiece a sonar desde ahí<span class="edit-only"> o para añadir y borrar columnas</span>. </span><span class="edit-only">Toca una casilla para cambiar el golpe:</span>
     <span><i class="lg" style="color:var(--red)">●</i>normal / abierto</span>
     <span><i class="lg" style="background:var(--red);color:#fff">&gt;</i>fuerte (repe y caja)</span>
     <span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span>
