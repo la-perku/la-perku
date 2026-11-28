@@ -326,3 +326,7 @@ body.sbar{padding-bottom:calc(144px + env(safe-area-inset-bottom))}
 .rprev .grid{--hw:0px}.rprev .cell{height:40px}
 .rlen{display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:700}.rlen b{min-width:96px;text-align:center}
 .rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rbtns .btn{flex:1 1 160px}
+/* ── franja sólida bajo la barra de estado del iPhone (app instalada) ── */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--black);z-index:200;pointer-events:none}
+html{background:var(--black)}
+body{background:var(--bg);min-height:100vh}
