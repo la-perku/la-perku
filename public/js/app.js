@@ -46,6 +46,9 @@ window.addEventListener('scroll',topCheck,{passive:true});window.addEventListene
 document.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p)return;e.preventDefault();recTap(+p.dataset.pad,p)});
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('Sin respuesta del servidor')),ms))]);
 function offlineEnter(){const c=readCache();if(!(c&&c.me&&c.songs))return false;me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}
+const DK='laperku-draft';
+function keepDraft(){try{localStorage.setItem(DK,JSON.stringify({id:me.id,songs:state.songs,samples:samplesDirty?state.samples:null,deleted:[...deleted]}))}catch(e){}}
+function takeDraft(){let d=null;try{d=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}if(!d||!me||d.id!==me.id||me.role!=='admin')return;try{localStorage.removeItem(DK)}catch(e){}state.songs=d.songs;if(d.samples){state.samples=d.samples;samplesDirty=true;bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf)}(d.deleted||[]).forEach(x=>deleted.add(x));clamp();dirty();render();setStatus('Recuperados tus cambios sin guardar: dale a Guardar')}
 function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
 function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol}))}catch(e2){}}}
 function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=Object.assign({},d.vol||{});if(state.vol._v!==2&&state.vol.tamb!=null)state.vol.tamb=state.vol.tamb/1.5;bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0();takeSnap()}
@@ -64,7 +67,7 @@ async function startSession(user){
  if(!m){await sb.auth.signOut();return false}
  me={id:user.id,name:m.username,role:m.role};
  loadErr='';try{await load()}catch(e){const c=readCache();if(c&&c.songs){useData(c);setNet(true)}else loadErr='No se pudieron cargar las canciones ('+((e&&e.message)||'error')+').'}
- enter();return true;
+ enter();takeDraft();return true;
 }
 async function leave(){if(playing)stop();document.body.dataset.view='songs';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(CK)}catch(e){}me=null;isAdmin=false;users=[];useData({});document.body.classList.remove('in','is-admin');$('#lu').value='';$('#lpw').value='';$('#lerr').textContent=''}
 async function loadUsers(){if(!isAdmin||!sb)return;
@@ -300,13 +303,15 @@ async function loadFile(key,file){
 /* ---------- save ---------- */
 async function save(){
  if(!isAdmin||!sb)return;setStatus('Guardando…');
+ let ok=null;try{ok=(await tmo(sb.auth.getSession(),6000)).data.session;if(!ok)ok=(await tmo(sb.auth.refreshSession(),6000)).data.session}catch(e){}
+ if(!ok||!ok.user||ok.user.id!==me.id){keepDraft();setStatus('Tu sesión ha caducado. Sal (menú → Salir) y vuelve a entrar: tus cambios se guardan en este dispositivo y se recuperan al entrar');return}
  try{
   const rows=state.songs.map((s,i)=>({id:s.id,name:s.name,position:i,data:{bpm:s.bpm,sections:s.sections,arr:s.arr},updated_by:me.id,updated_at:new Date().toISOString()}));
   if(rows.length){const r=await sb.from('songs').upsert(rows);if(r.error)throw r.error}
   if(deleted.size){const r=await sb.from('songs').delete().in('id',[...deleted]);if(r.error)throw r.error}
   const set=[{key:'credits',value:state.credits||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});
   const r2=await sb.from('settings').upsert(set);if(r2.error)throw r2.error;
-  isDirty=false;samplesDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);setStatus('Guardado para todo el grupo ✓');
+  isDirty=false;samplesDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);try{localStorage.removeItem(DK)}catch(e){}setStatus('Guardado para todo el grupo ✓');
  }catch(e){setStatus(navigator.onLine===false?'Sin conexión: no se ha podido guardar. Prueba cuando tengas internet':'No se pudo guardar: '+((e&&e.message)||'error'))}
 }
 function discard(){if(!snap)return;if(playing)stop();const d=JSON.parse(snap);state.songs=d.songs;state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp();applyGains();render();setStatus('Se deshicieron todos los cambios')}
