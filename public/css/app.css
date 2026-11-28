@@ -248,3 +248,34 @@ body[data-view=sounds] .v-songs,body[data-view=users] .v-songs{display:none!impo
 .arrlist .empty{margin:0}
 #dur{margin:10px 0 0}
 .selc.full{border-style:dashed}.selc.full[aria-pressed=true]{border-style:solid;background:var(--red);border-color:var(--red)}.selc.full[aria-pressed=true] i{background:#fff;border-color:#fff}.selc.full[aria-pressed=true] i::after{border-color:var(--red)}
+
+/* ── cabecera de canción, modo edición, barra de guardado ── */
+body:not(.editing) .edit-only{display:none!important}
+.songs{border-bottom:0;padding-bottom:6px}
+.songhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.songpick{display:grid;justify-items:start;gap:2px;border:0;background:none;padding:6px 10px 6px 0;text-align:left;min-width:0}
+.spk{font-size:13px;font-weight:700;color:var(--muted);text-transform:none}
+.spt{display:flex;align-items:center;gap:8px;min-width:0}
+.spt b{font:clamp(30px,6vw,44px)/1.05 "Archivo Black",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spt svg{width:30px;height:30px;fill:var(--red);flex:none;transition:transform .15s}.songpick:hover .spt svg{transform:translateY(2px)}
+.editbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line2);background:var(--panel);font-weight:700;flex:none}
+.editbtn svg{width:18px;height:18px;fill:currentColor}
+.editbtn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.edbar{margin-top:12px;padding:12px;border:1.5px dashed var(--red);border-radius:12px;background:light-dark(#fff5f4,#24130f)}
+.edname{display:grid;gap:6px;font-weight:700;font-size:14px}.edname input{width:100%}
+.dangerlink{margin-top:18px;border:0;background:none;color:var(--red);font-weight:700;text-decoration:underline;padding:8px 0;min-height:44px}
+.songlist{display:grid;gap:8px}
+.songitem{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line2);background:var(--bg);font:20px "Archivo Black",sans-serif;text-align:left}
+.songitem small{font:600 13px Archivo,sans-serif;color:var(--muted)}
+.songitem[aria-current=true]{background:var(--black);color:#fff;border-color:var(--black)}.songitem[aria-current=true] small{color:#fff;opacity:.7}
+.newsong{width:100%;margin-top:12px;min-height:50px;border:1.5px dashed var(--line2);border-radius:12px;background:none;font-weight:700;color:var(--muted)}
+.newsong:hover{color:var(--ink);border-color:var(--ink)}
+.savebar{display:flex;align-items:center;gap:8px;padding:8px max(4vw,14px);background:#2a1512;border-bottom:1px solid #3a2420;font-size:14px}
+.savebar[hidden]{display:none}
+.savebar #status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffb4ab;font-weight:600}
+.sbb{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;font-weight:700;font-size:13px;white-space:nowrap}
+.sbb.primary{background:var(--red);border-color:var(--red)}.sbb:disabled{opacity:.4}
+body.sbar{padding-bottom:calc(144px + env(safe-area-inset-bottom))}
+@media(max-width:760px){body.sbar{padding-bottom:calc(184px + env(safe-area-inset-bottom))}.savebar{padding:8px 12px}.sbb{padding:0 10px}}
+.nosongs .editbtn{display:none}
+.savebar.flash .sbb{display:none}.savebar.flash #status{color:#b8f5c4}

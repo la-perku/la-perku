@@ -24,18 +24,14 @@
   <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName"></span><span id="net" class="offline" hidden>sin conexión</span></p></div></div><button type="button" id="menuBtn" class="menubtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/></svg></button></div>
 </header>
 <section class="band v-songs songs">
-  <div class="row songrow">
-    <select id="songSel" aria-label="Canción"></select>
-    <input id="songName" class="admin-only" type="text" aria-label="Nombre de la canción">
-    <button class="btn admin-only" id="newSong" type="button">Nueva canción</button>
-    <button class="btn admin-only" id="delSong" type="button">Borrar canción</button>
+  <div class="songhead">
+    <button type="button" class="songpick" id="songPick" aria-haspopup="dialog" aria-label="Cambiar de canción"><span class="spk">Canción</span><span class="spt"><b id="songTitle"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></span></button>
+    <button type="button" class="editbtn admin-only" id="editBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg><span id="editLbl">Editar</span></button>
   </div>
-  <div class="row saverow admin-only" style="margin-top:10px">
-    <button class="btn" id="undo" type="button">Deshacer</button>
-    <button class="btn primary" id="save" type="button">Guardar para el grupo</button>
-    <span id="status"></span>
-    <button class="btn" id="discard" type="button" hidden>Descartar cambios</button>
+  <div class="edbar edit-only">
+    <label class="edname">Nombre de la canción<input id="songName" type="text"></label>
   </div>
+  <select id="songSel" hidden aria-hidden="true" tabindex="-1"></select>
 </section>
 <section class="band v-songs editor">
   <div class="listen">
@@ -46,19 +42,19 @@
   <div id="edWrap" hidden>
   <div class="tabs" id="secTabs"></div>
   <div class="row sectools">
-    <input id="secName" class="admin-only" type="text" aria-label="Nombre de la sección">
-    <select id="secMeter" class="admin-only" aria-label="Compás">
+    <input id="secName" class="edit-only" type="text" aria-label="Nombre de la sección">
+    <select id="secMeter" class="edit-only" aria-label="Compás">
       <option value="2-4">2/4 · semicorcheas</option>
       <option value="4-3">4/4 · tresillos</option>
       <option value="4-4">4/4 · semicorcheas</option>
     </select>
-    <select id="secBeats" class="admin-only" aria-label="Duración"></select>
-    <button class="btn admin-only" id="dupSec" type="button">Duplicar</button>
-    <button class="btn admin-only" id="delSec" type="button">Borrar sección</button>
+    <select id="secBeats" class="edit-only" aria-label="Duración"></select>
+    <button class="btn edit-only" id="dupSec" type="button">Duplicar</button>
+    <button class="btn edit-only" id="delSec" type="button">Borrar sección</button>
     <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-view="grid" class="on">Gráfico</button><button type="button" data-view="score">Partitura</button></div>
   </div>
   <div id="editorBox"></div>
-  <p class="legend"><span class="admin-only">Toca una casilla para cambiar el golpe:</span>
+  <p class="legend"><span class="edit-only">Toca una casilla para cambiar el golpe:</span>
     <span><i class="lg" style="color:var(--red)">●</i>normal / abierto</span>
     <span><i class="lg" style="background:var(--red);color:#fff">&gt;</i>fuerte (repe y caja)</span>
     <span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span>
@@ -70,6 +66,7 @@
   <div class="arrlist" id="arr"></div>
   <div class="row" id="arrAdd"><select id="addSecSel" aria-label="Parte para añadir"></select><button class="btn" id="addArr" type="button">Añadir</button></div>
   <p class="note" id="dur"></p>
+  <button type="button" class="dangerlink edit-only" id="delSong">Borrar esta canción</button>
 </section>
 <section class="band view v-users admin-only" id="usersBox">
   <div class="vhead"><button type="button" class="back" data-go="songs" aria-label="Volver a canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.4-1.4L10.8 12l5.6-5.6z"/></svg></button><div><h2>Usuarios</h2><p class="note">Quién puede entrar en La Perku</p></div></div>
@@ -94,6 +91,14 @@
     <button type="button" class="ditem dout" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l1.4 1.4L17.8 12l-6.4-6.4L10 7l3.6 3.6H3v2.8h10.6zM19 3h-8v2h8v14h-8v2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>Salir</button>
   </nav>
 </div>
+<div class="modal" id="songModal" hidden>
+  <div class="mback" data-mclose></div>
+  <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="songMTitle">
+    <div class="mhead"><h2 id="songMTitle">Canciones</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
+    <div class="songlist" id="songList"></div>
+    <button type="button" class="newsong admin-only" id="newSong">+ Nueva canción</button>
+  </div>
+</div>
 <div class="modal" id="volModal" hidden>
   <div class="mback" data-mclose></div>
   <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="volTitle">
@@ -116,6 +121,7 @@
   </div>
 </div>
 <footer class="player" id="player">
+  <div class="savebar" id="savebar" hidden><span id="status"></span><button type="button" class="sbb" id="undo">Deshacer</button><button type="button" class="sbb" id="discard">Deshacer todo</button><button type="button" class="sbb primary" id="save">Guardar</button></div>
   <div class="pbar"><i id="prog"></i></div>
   <div class="pin">
     <div class="nowp"><b id="nowSong"></b><span id="nowSec"></span></div>

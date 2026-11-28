@@ -39,7 +39,7 @@ function openMenu(on){const d=$('#drawer');d.hidden=!on;$('#menuBtn').setAttribu
 window.addEventListener('popstate',fromHash);
 function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
 function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol}))}catch(e2){}}}
-function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0()}
+function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0();takeSnap()}
 function clamp0(){cur.song=Math.max(0,Math.min(cur.song,state.songs.length-1));cur.sec=0;cur.sel=null}
 async function load(){
  const [s,t]=await Promise.all([sb.from('songs').select('id,name,position,data').order('position'),sb.from('settings').select('key,value')]);
@@ -48,7 +48,7 @@ async function load(){
  useData({songs:s.data.map(r=>Object.assign({id:r.id,name:r.name},r.data)),samples:set.samples,credits:set.credits,vol:set.vol});
  writeCache();setNet(false);
 }
-function enter(){let eo=false;try{eo=localStorage.getItem(EDK)==='1'}catch(e){}setEd(eo);document.body.dataset.view='songs';setTimeout(fromHash,0);isAdmin=me.role==='admin';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);$('#whoName').textContent=me.name+' · '+(isAdmin?'admin':'músico');$('#discard').hidden=true;render();if(isAdmin)loadUsers()}
+function enter(){editing=false;document.body.classList.remove('editing');let eo=false;try{eo=localStorage.getItem(EDK)==='1'}catch(e){}setEd(eo);document.body.dataset.view='songs';setTimeout(fromHash,0);isAdmin=me.role==='admin';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);$('#whoName').textContent=me.name+' · '+(isAdmin?'admin':'músico');$('#editBtn').setAttribute('aria-pressed','false');$('#editLbl').textContent='Editar';render();if(isAdmin)loadUsers()}
 async function membership(){const {data,error}=await sb.rpc('claim_membership');if(error)throw error;return data}
 async function startSession(user){
  let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
@@ -71,8 +71,14 @@ async function boot(){
 }
 const song=()=>state.songs[cur.song];
 const sec=()=>song().sections[cur.sec];
-function setStatus(t){$('#status').textContent=t}
-function dirty(){if(!isAdmin)return;isDirty=true;setStatus('Cambios sin guardar');$('#discard').hidden=false}
+let flashT=null,snap=null,editing=false;
+const canEdit=()=>isAdmin&&editing;
+function updSave(flash){const b=$('#savebar');const show=isAdmin&&(isDirty||!!flash);b.hidden=!show;b.classList.toggle('flash',!isDirty);document.body.classList.toggle('sbar',show);
+ $('#undo').disabled=!hist.length;$('#discard').disabled=!isDirty;$('#save').disabled=!isDirty}
+function setStatus(t){$('#status').textContent=t;if(!isDirty&&isAdmin){updSave(true);clearTimeout(flashT);flashT=setTimeout(()=>updSave(false),2500)}else updSave()}
+function takeSnap(){snap=JSON.stringify({songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol})}
+function setEditing(on){editing=!!on&&isAdmin;document.body.classList.toggle('editing',editing);$('#editBtn').setAttribute('aria-pressed',editing);$('#editLbl').textContent=editing?'Listo':'Editar';if(editing)setEd(true);if(state.songs.length)render()}
+function dirty(){if(!isAdmin)return;isDirty=true;setStatus('Sin guardar')}
 function edit(fn){hist.push(JSON.stringify(state.songs));if(hist.length>80)hist.shift();fn();dirty()}
 function undo(){if(!hist.length)return;state.songs=JSON.parse(hist.pop());clamp();dirty();render()}
 function clamp(){cur.song=Math.max(0,Math.min(cur.song,state.songs.length-1));if(!state.songs.length){cur.sec=0;return}cur.sec=Math.max(0,Math.min(cur.sec,song().sections.length-1))}
@@ -80,15 +86,16 @@ function confirm2(btn,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.tex
 
 /* ---------- render ---------- */
 function render(){
- if(!state.songs.length){document.body.classList.add('nosongs');$('#songSel').innerHTML='';$('#songName').value='';$('#editorBox').innerHTML='<p class="empty">'+esc(loadErr||('Todavía no hay canciones.'+(isAdmin?' Crea la primera con «Nueva canción».':'')))+'</p>';renderMixer();renderSounds();renderUsers();return}
+ if(!state.songs.length){document.body.classList.add('nosongs');$('#songSel').innerHTML='';$('#songTitle').textContent='Sin canciones';$('#songList').innerHTML='';updSave();$('#songName').value='';$('#editorBox').innerHTML='<p class="empty">'+esc(loadErr||('Todavía no hay canciones.'+(isAdmin?' Crea la primera con «Nueva canción».':'')))+'</p>';renderMixer();renderSounds();renderUsers();return}
  document.body.classList.remove('nosongs');renderSongBar();renderTabs();renderEditor();renderMixer();renderArr();renderSpeed();renderSounds();renderUsers()}
 function renderSongBar(){
  $('#songSel').innerHTML=state.songs.map((s,k)=>`<option value="${k}"${k===cur.song?' selected':''}>${esc(s.name)}</option>`).join('');
- $('#songName').value=song().name;
- if(isDirty)setStatus('Cambios sin guardar');
+ $('#songName').value=song().name;$('#songTitle').textContent=song().name;
+ $('#songList').innerHTML=state.songs.map((s,k)=>`<button type="button" class="songitem" data-song="${k}" aria-current="${k===cur.song}">${esc(s.name)}<small>${s.sections.length} partes · ${s.bpm} BPM</small></button>`).join('');
+ updSave();
 }
 function renderTabs(){
- $('#secTabs').innerHTML=song().sections.map((s,k)=>`<button type="button" data-sec="${k}" class="${k===cur.sec?'on':''}">${esc(s.name)}</button>`).join('')+`<button type="button" id="newSec" class="admin-only">+ Sección</button>`;
+ $('#secTabs').innerHTML=song().sections.map((s,k)=>`<button type="button" data-sec="${k}" class="${k===cur.sec?'on':''}">${esc(s.name)}</button>`).join('')+`<button type="button" id="newSec" class="edit-only">+ Sección</button>`;
  const sc=sec(),bp=BPB(sc),bt=sc.steps/sc.sub;$('#secName').value=sc.name;$('#secMeter').value=bp+'-'+sc.sub;
  const opts=[...new Set([1,2,4,6,8,12,16,24,32,bt])].sort((a,b)=>a-b);
  $('#secBeats').innerHTML=opts.map(v=>`<option value="${v}"${v===bt?' selected':''}>${v%bp===0?(v/bp)+(v/bp===1?' compás':' compases'):v+(v===1?' tiempo':' tiempos')}</option>`).join('');
@@ -101,7 +108,7 @@ function gridHTML(){
  let h=`<div class="scroll gridwrap"><div class="grid" style="grid-template-columns:var(--hw) repeat(${n},minmax(34px,1fr))"><div class="corner"></div>`;
  for(let k=0;k<n;k++){const bar=k%bb===0,beat=k%b===0;h+=`<div class="num${bar?' b':''}">${bar?'c'+(k/bb+1):beat?(k%bb)/b+1:'·'}</div>`}
  INST.forEach((ins,i)=>{
-  h+=`<div class="rh" style="--c:${ins.color}"><span class="nm"><b>${ins.name}</b><i>${ins.short}</i></span>${msBtns(ins)}<button type="button" class="ms admin-only" data-clr="${i}" aria-label="Vaciar fila de ${ins.name}">×</button></div>`;
+  h+=`<div class="rh" style="--c:${ins.color}"><span class="nm"><b>${ins.name}</b><i>${ins.short}</i></span>${msBtns(ins)}<button type="button" class="ms edit-only" data-clr="${i}" aria-label="Vaciar fila de ${ins.name}">×</button></div>`;
   const tr=s.tracks[ins.id];
   for(let k=0;k<n;k++){const v=tr[k],st=v?ins.strokes[v-1]:null;
    h+=`<button type="button" class="cell${st?' '+st.l:''}${k%b===0?' bt':''}${k%bb===0?' bar':''}" style="--c:${ins.color}" data-i="${i}" data-s="${k}" aria-label="${ins.name} paso ${k+1}: ${st?st.n:'vacío'}">${st?GL[st.l]:''}</button>`}
@@ -137,7 +144,7 @@ function scoreSVG(){
 const BPB=s=>s.bpb||2;
 function stepSec(s,bpm){return 60/bpm/s.sub}
 function renderArr(){
- const so=song(),by=Object.fromEntries(so.sections.map(s=>[s.id,s])),full=cur.mode==='song',can=full?isAdmin:true;
+ const so=song(),by=Object.fromEntries(so.sections.map(s=>[s.id,s])),full=cur.mode==='song',can=full?canEdit():true;
  if(!full&&(!cur.sel||!cur.sel.length))cur.sel=[{s:sec().id,r:1}];
  const arr=full?so.arr:cur.sel;
  $('#arrTitle').textContent=full?'Estructura de la canción':'Cómo sonará tu selección';
@@ -274,10 +281,10 @@ async function save(){
   if(deleted.size){const r=await sb.from('songs').delete().in('id',[...deleted]);if(r.error)throw r.error}
   const set=[{key:'credits',value:state.credits||{}},{key:'vol',value:state.vol||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});
   const r2=await sb.from('settings').upsert(set);if(r2.error)throw r2.error;
-  isDirty=false;samplesDirty=false;deleted.clear();writeCache();setNet(false);$('#discard').hidden=true;setStatus('Guardado para todo el grupo');
+  isDirty=false;samplesDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);setStatus('Guardado para todo el grupo ✓');
  }catch(e){setStatus(navigator.onLine===false?'Sin conexión: no se ha podido guardar. Prueba cuando tengas internet':'No se pudo guardar: '+((e&&e.message)||'error'))}
 }
-async function discard(){if(playing)stop();setStatus('Cargando la versión guardada…');try{await load();$('#discard').hidden=true;render();setStatus('Mostrando la versión guardada')}catch(e){setStatus('Sin conexión: no se puede recargar ahora')}}
+function discard(){if(!snap)return;if(playing)stop();const d=JSON.parse(snap);state.songs=d.songs;state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp();applyGains();render();setStatus('Se deshicieron todos los cambios')}
 
 
 /* ---------- velocidad y modales ---------- */
@@ -299,7 +306,7 @@ function emptySec(name){return {id:uid(),name,steps:48,sub:3,bpb:4,tracks:pat({}
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,[data-i],label,[data-close],[data-mclose]');if(!t)return;
  if(t.matches('[data-i][data-s]')){const i=+t.dataset.i,k=+t.dataset.s,ins=INST[i];
-  if(!isAdmin){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
+  if(!canEdit()){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
   edit(()=>{const tr=sec().tracks[ins.id];tr[k]=(tr[k]+1)%(ins.strokes.length+1)});
   const v=sec().tracks[ins.id][k];renderEditor();if(v)preview(ins.id,v);return}
  if(t.id==='play'){playing?stop():start();return}
@@ -318,10 +325,10 @@ document.addEventListener('click',e=>{
  if(t.dataset.so){const id=t.dataset.so;solo.has(id)?solo.delete(id):solo.add(id);applyGains();renderEditor();renderMixer();return}
  if(t.dataset.clr){const ins=INST[+t.dataset.clr];edit(()=>{sec().tracks[ins.id].fill(0)});renderEditor();return}
  if(t.dataset.ar){const k=+t.dataset.ar,op=t.dataset.op;const f=a=>{if(op==='+')a[k].r=Math.min(32,a[k].r+1);if(op==='-')a[k].r=Math.max(1,a[k].r-1);if(op==='l'&&k>0)[a[k-1],a[k]]=[a[k],a[k-1]];if(op==='r'&&k<a.length-1)[a[k+1],a[k]]=[a[k],a[k+1]];if(op==='x')a.splice(k,1)};
-  if(cur.mode==='song'){if(!isAdmin)return;edit(()=>f(song().arr))}else{if(op==='x'&&cur.sel.length<2)return;f(cur.sel)}
+  if(cur.mode==='song'){if(!canEdit())return;edit(()=>f(song().arr))}else{if(op==='x'&&cur.sel.length<2)return;f(cur.sel)}
   refreshPlaying();renderArr();renderSel();return}
- if(t.id==='addArr'){const id=$('#addSecSel').value;if(!id)return;if(cur.mode==='song'){if(!isAdmin)return;edit(()=>song().arr.push({s:id,r:1}))}else cur.sel.push({s:id,r:1});refreshPlaying();renderArr();renderSel();return}
- if(t.id==='newSong'){if(playing)stop();edit(()=>{const s=emptySec('Groove');state.songs.push({id:uid(),name:'Canción nueva',bpm:160,sections:[s],arr:[{s:s.id,r:4}]});cur.song=state.songs.length-1;cur.sec=0});render();$('#songName').focus();$('#songName').select();return}
+ if(t.id==='addArr'){const id=$('#addSecSel').value;if(!id)return;if(cur.mode==='song'){if(!canEdit())return;edit(()=>song().arr.push({s:id,r:1}))}else cur.sel.push({s:id,r:1});refreshPlaying();renderArr();renderSel();return}
+ if(t.id==='newSong'){closeModals();if(playing)stop();setEditing(true);edit(()=>{const s=emptySec('Groove');state.songs.push({id:uid(),name:'Canción nueva',bpm:160,sections:[s],arr:[{s:s.id,r:4}]});cur.song=state.songs.length-1;cur.sec=0});render();$('#songName').focus();$('#songName').select();return}
  if(t.id==='delSong'){if(state.songs.length<2){setStatus('Tiene que quedar al menos una canción');return}
   confirm2(t,()=>{if(playing)stop();edit(()=>{deleted.add(song().id);state.songs.splice(cur.song,1);cur.sec=0;clamp()});render()});return}
  if(t.id==='menuBtn'){openMenu(true);return}
@@ -336,7 +343,11 @@ document.addEventListener('click',e=>{
  if(t.id==='logout'){openMenu(false);leave();return}
  if(t.dataset.urm!==undefined){const u=users[+t.dataset.urm];if(!u)return;if(me&&u.username===me.name){umsg('No puedes quitarte a ti mismo');return}if(u.role==='admin'&&users.filter(x=>x.role==='admin').length<2){umsg('Tiene que quedar al menos un admin');return}
   confirm2(t,async()=>{const a=await sb.from('invites').delete().eq('username',u.username);const b=await sb.from('members').delete().eq('username',u.username);umsg(a.error||b.error?'No se pudo quitar el usuario':u.username+' ya no puede entrar');loadUsers()});return}
- if(!isAdmin&&/^(undo|save|discard|newSong|delSong|newSec|dupSec|delSec)$/.test(t.id))return;
+ if(!isAdmin&&/^(undo|save|discard|newSong)$/.test(t.id))return;
+ if(!canEdit()&&/^(delSong|newSec|dupSec|delSec)$/.test(t.id))return;
+ if(t.id==='editBtn'){setEditing(!editing);return}
+ if(t.id==='songPick'){renderSongBar();openModal('#songModal',true);return}
+ if(t.dataset.song!==undefined){const k=+t.dataset.song;closeModals();if(k!==cur.song){if(playing)stop();cur.song=k;cur.sec=0;cur.sel=null;speed='normal';customBpm=null;render()}return}
  if(t.id==='undo'){undo();return}
  if(t.id==='save'){save();return}
  if(t.id==='discard'){discard();return}
