@@ -43,7 +43,7 @@ El proyecto está en **Workers & Pages** como Worker conectado a este repo:
 - `wrangler.jsonc` le dice que publique solo la carpeta `public/`.
 
 Cada `git push` a `main` publica una versión nueva en
-https://la-perku.vicho-sepulveda-g.workers.dev
+https://la-perku.laperku.workers.dev
 
 ### 3. Instalar en el móvil
 Abre la URL de Cloudflare:
