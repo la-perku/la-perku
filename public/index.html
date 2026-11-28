@@ -38,6 +38,12 @@
   </div>
 </section>
 <section class="band v-songs editor">
+  <div class="listen">
+    <div class="lhead"><h2>Qué escuchar</h2><span class="note">Elige una o varias partes</span></div>
+    <div class="selchips" id="selChips" role="group" aria-label="Partes para escuchar"></div>
+  </div>
+  <button type="button" class="edtoggle" id="toggleEd" aria-expanded="false" aria-controls="edWrap"><span id="toggleEdLbl">Ver gráfico y partitura</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  <div id="edWrap" hidden>
   <div class="tabs" id="secTabs"></div>
   <div class="row sectools">
     <input id="secName" class="admin-only" type="text" aria-label="Nombre de la sección">
@@ -57,6 +63,7 @@
     <span><i class="lg" style="background:var(--red);color:#fff">&gt;</i>fuerte (repe y caja)</span>
     <span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span>
     <span><i class="lg" style="border:2px solid var(--red);border-radius:50%;color:var(--red)">m</i>mano (repe)</span></p>
+  </div>
 </section>
 <section class="band v-songs arr">
   <h2>Estructura de la canción</h2>
@@ -118,7 +125,7 @@
     </div>
     <div class="pextra">
       <span id="ptime">0:00</span>
-      <div class="seg" id="modeSeg" role="group" aria-label="Qué tocar"><button type="button" data-mode="sec" class="on">Sección</button><button type="button" data-mode="song">Canción<span class="xl"> entera</span></button></div>
+      <div class="seg" id="modeSeg" role="group" aria-label="Qué tocar"><button type="button" data-mode="sel" class="on">Selección</button><button type="button" data-mode="song">Completa</button></div>
       <button type="button" class="pchip" id="speedBtn" aria-haspopup="dialog" aria-label="Velocidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-8.5 12h2.2A7 7 0 1 1 19 12a7 7 0 0 1-.7 4h2.2A9 9 0 0 0 12 4zm4.2 4.4-5 5.1a1.6 1.6 0 1 0 2.2 2.2l2.8-7.3z"/></svg><span id="speedLbl">Normal</span></button>
       <button type="button" class="pbtn" id="volBtn" aria-haspopup="dialog" aria-label="Volúmenes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
     </div>
