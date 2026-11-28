@@ -121,9 +121,15 @@ function gridHTML(){
  });
  return h+'</div></div>';
 }
+const tool={len:0,stk:1,del:false};
+function durs(sub){return sub===3?[{n:'Negra',d:'1 tiempo',l:3},{n:'Corchea de tresillo',d:'⅓ de tiempo',l:1}]:[{n:'Negra',d:'1 tiempo',l:4},{n:'Corchea',d:'½ tiempo',l:2},{n:'Semicorchea',d:'¼ de tiempo',l:1}]}
+function palHTML(s){const ds=durs(s.sub);if(!tool.len||!ds.some(x=>x.l===tool.len))tool.len=ds[0].l;
+ return `<div class="pal"><div class="palg"><span>Figura</span>${ds.map(x=>`<button type="button" class="palb" data-tlen="${x.l}" aria-pressed="${!tool.del&&tool.len===x.l}">${x.n}<small>${x.d}</small></button>`).join('')}<button type="button" class="palb del" data-tdel="1" aria-pressed="${tool.del}">Silencio<small>borra</small></button></div>
+ <div class="palg"><span>Golpe</span>${[[1,'Normal / abierto'],[2,'Fuerte / apagado'],[3,'Mano (repe)']].map(([v,n])=>`<button type="button" class="palb" data-tstk="${v}" aria-pressed="${tool.stk===v}">${n}</button>`).join('')}</div>
+ <p class="palnote">Toca encima de la línea del instrumento, en el tiempo donde quieras la figura.</p></div>`}
 function scoreSVG(){
  const s=sec(),n=s.steps,b=s.sub,bb=b*BPB(s),L=112,SW=34,RH=64,T=10,W=L+n*SW+16,H=T+INST.length*RH+8;
- let g=`<div class="scroll svgwrap"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Partitura de ${esc(s.name)}">`;
+ let g=(canEdit()?palHTML(s):'')+`<div class="scroll svgwrap"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Partitura de ${esc(s.name)}">`;
  for(let k=0;k<n;k++)g+=`<rect class="ph" data-s="${k}" x="${L+k*SW}" y="0" width="${SW}" height="${H}"/>`;
  INST.forEach((ins,i)=>{
   const y=T+i*RH+40,tr=s.tracks[ins.id],ink='currentColor';
@@ -140,8 +146,8 @@ function scoreSVG(){
     g+=`<line x1="${x+5.5}" x2="${x+5.5}" y1="${y-1}" y2="${y-28}" stroke="${ink}" stroke-width="1.5"/>`;
     if(l==='acc')g+=`<path d="M${x-6} ${y-40} L${x+6} ${y-35.5} L${x-6} ${y-31}" fill="none" stroke="${ins.color}" stroke-width="2.6" stroke-linejoin="round"/>`;
    });
-   if(idx.length>1){const a=sx(idx[0])-.75,z=sx(idx[idx.length-1])+.75;g+=b===3?`<rect x="${a}" y="${y-29}" width="${z-a}" height="3.6" fill="${ink}"/><text x="${(a+z)/2}" y="${y+17}" font-size="11" font-weight="800" text-anchor="middle" fill="${ink}">3</text>`:`<rect x="${a}" y="${y-29}" width="${z-a}" height="3.6" fill="${ink}"/><rect x="${a}" y="${y-23.5}" width="${z-a}" height="3.6" fill="${ink}"/>`}
-   else if(!(b===3&&tr[gs]&&idx[0]===gs)){const x=sx(idx[0]);g+=`<path d="M${x} ${y-28} q2 6 8 9${b===3?'':` M${x} ${y-22} q2 6 8 9`}" fill="none" stroke="${ink}" stroke-width="2"/>`}
+   if(idx.length>1){const a=sx(idx[0])-.75,z=sx(idx[idx.length-1])+.75;g+=b===3?`<rect x="${a}" y="${y-29}" width="${z-a}" height="3.6" fill="${ink}"/><text x="${(a+z)/2}" y="${y+17}" font-size="11" font-weight="800" text-anchor="middle" fill="${ink}">3</text>`:`<rect x="${a}" y="${y-29}" width="${z-a}" height="3.6" fill="${ink}"/>${idx.some(k=>(k-gs)%2===1)?`<rect x="${a}" y="${y-23.5}" width="${z-a}" height="3.6" fill="${ink}"/>`:''}`}
+   else if(idx[0]!==gs){const x=sx(idx[0]),two=b!==3&&(idx[0]-gs)%2===1;g+=`<path d="M${x} ${y-28} q2 6 8 9${two?` M${x} ${y-22} q2 6 8 9`:''}" fill="none" stroke="${ink}" stroke-width="2"/>`}
   }
   for(let k=0;k<n;k++)g+=`<rect class="hit" data-i="${i}" data-s="${k}" x="${L+k*SW}" y="${y-30}" width="${SW}" height="48" rx="4"><title>${ins.name} paso ${k+1}</title></rect>`;
  });
@@ -371,8 +377,14 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('button,[data-i],label,[data-close],[data-mclose]');if(!t)return;
  if(t.matches('[data-i][data-s]')){const i=+t.dataset.i,k=+t.dataset.s,ins=INST[i];
   if(!canEdit()){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
+  if(cur.view==='score'){const L=tool.len||1,st=Math.floor(k/L)*L,stk=Math.min(tool.stk,ins.strokes.length);
+   edit(()=>{const tr=sec().tracks[ins.id];if(tool.del){for(let q=st;q<st+L&&q<tr.length;q++)tr[q]=0}else{tr[st]=stk;for(let q=st+1;q<st+L&&q<tr.length;q++)tr[q]=0}});
+   renderEditor();if(!tool.del)preview(ins.id,stk);return}
   edit(()=>{const tr=sec().tracks[ins.id];tr[k]=(tr[k]+1)%(ins.strokes.length+1)});
   const v=sec().tracks[ins.id][k];renderEditor();if(v)preview(ins.id,v);return}
+ if(t.dataset.tlen){tool.len=+t.dataset.tlen;tool.del=false;renderEditor();return}
+ if(t.dataset.tdel){tool.del=true;renderEditor();return}
+ if(t.dataset.tstk){tool.stk=+t.dataset.tstk;tool.del=false;renderEditor();return}
  if(t.id==='play'){playing?stop():start();return}
  if(t.id==='prev'||t.id==='next'){if(state.songs.length)skip(t.id==='next'?1:-1);return}
  if(t.dataset.mode){cur.mode=t.dataset.mode;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b===t));renderSel();renderArr();if(playing){stop();start()}return}
