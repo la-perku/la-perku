@@ -6,7 +6,7 @@ const INST=[
  {id:'zurdo',name:'Zurdo',short:'Zurdo',color:'#3a2a8c',lvl:1,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
  {id:'contra',name:'Contra',short:'Contra',color:'#6b4bd0',lvl:.9,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
  {id:'cort',name:'Cortadores',short:'Cort.',color:'#2a76cf',lvl:.8,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
- {id:'tamb',name:'Tamborines',short:'Tamb.',color:'#c99a00',lvl:.55,strokes:[{n:'Golpe',l:'dot'},{n:'Apagado',l:'mute'}]}
+ {id:'tamb',name:'Tamborines',short:'Tamb.',color:'#c99a00',lvl:.825,strokes:[{n:'Golpe',l:'dot'},{n:'Apagado',l:'mute'}]}
 ];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,7 +40,7 @@ window.addEventListener('popstate',fromHash);
 document.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p)return;e.preventDefault();recTap(+p.dataset.pad,p)});
 function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
 function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol}))}catch(e2){}}}
-function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0();takeSnap()}
+function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=Object.assign({},d.vol||{});if(state.vol._v!==2&&state.vol.tamb!=null)state.vol.tamb=state.vol.tamb/1.5;bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0();takeSnap()}
 function clamp0(){cur.song=Math.max(0,Math.min(cur.song,state.songs.length-1));cur.sec=0;cur.sel=null}
 async function load(){
  const [s,t]=await Promise.all([sb.from('songs').select('id,name,position,data').order('position'),sb.from('settings').select('key,value')]);
@@ -168,6 +168,7 @@ function msBtns(ins){const m=mute.has(ins.id),s=solo.has(ins.id);return `<button
 const LVK='laperku-vol';let myVol={};try{myVol=JSON.parse(localStorage.getItem(LVK)||'{}')||{}}catch(e){}
 const VOL=id=>myVol[id]!=null?myVol[id]:(state.vol&&state.vol[id]!=null?state.vol[id]:1);
 function saveMyVol(){try{localStorage.setItem(LVK,JSON.stringify(myVol))}catch(e){}}
+try{if(!localStorage.getItem('laperku-volmig2')){if(myVol.tamb!=null){myVol.tamb=Math.round(myVol.tamb/1.5*20)/20;saveMyVol()}localStorage.setItem('laperku-volmig2','1')}}catch(e){}
 function renderMixer(){$('#mixer').innerHTML=INST.map(i=>{const v=Math.round(VOL(i.id)*100);return `<div class="mx" style="--c:${i.color}"><span>${i.name}</span><input type="range" min="0" max="150" step="5" value="${v}" style="--pct:${v/1.5}%" data-vol="${i.id}" aria-label="Volumen de ${i.name}"><output>${v}%</output>${msBtns(i)}</div>`}).join('')}
 function renderSounds(){
  const cr=Object.values(state.credits||{});$('#credits').textContent=cr.length?'Sonidos de Freesound. '+cr.join(' · '):'';
@@ -396,7 +397,7 @@ document.addEventListener('click',e=>{
  if(t.hasAttribute('data-mclose')){closeModals();return}
  if(t.id==='volBtn'){$('#volNote').textContent='Estos volúmenes son solo para ti, en este dispositivo.';openModal('#volModal',true);return}
  if(t.id==='volReset'){myVol={};saveMyVol();applyGains();renderMixer();$('#volNote').textContent='Vuelves a tener los volúmenes del grupo.';return}
- if(t.id==='volShare'){if(!isAdmin||!sb)return;confirm2(t,async()=>{const v={};INST.forEach(i=>v[i.id]=VOL(i.id));const r=await sb.from('settings').upsert({key:'vol',value:v});if(r.error){$('#volNote').textContent='No se pudo guardar: '+r.error.message;return}state.vol=v;myVol={};saveMyVol();takeSnapVol();writeCache();renderMixer();$('#volNote').textContent='Guardado: ahora son los volúmenes de todo el grupo.'});return}
+ if(t.id==='volShare'){if(!isAdmin||!sb)return;confirm2(t,async()=>{const v={_v:2};INST.forEach(i=>v[i.id]=VOL(i.id));const r=await sb.from('settings').upsert({key:'vol',value:v});if(r.error){$('#volNote').textContent='No se pudo guardar: '+r.error.message;return}state.vol=v;myVol={};saveMyVol();takeSnapVol();writeCache();renderMixer();$('#volNote').textContent='Guardado: ahora son los volúmenes de todo el grupo.'});return}
  if(t.id==='speedBtn'){renderSpeed();openModal('#speedModal',true);return}
  if(t.dataset.speed){setSpeed(t.dataset.speed);setTimeout(closeModals,150);return}
  if(t.dataset.bpmstep){setSpeed('custom',Math.max(40,Math.min(240,bpmNow()+(+t.dataset.bpmstep))));return}
