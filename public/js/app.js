@@ -331,25 +331,34 @@ function recStart(){ensureAudio();const d=recDims(),ins=INST.find(i=>i.id===rec.
 function recDraw(){if(!rec.run)return;const d=recDims(),t=ctx.currentTime-rec.t0,b=Math.floor(t/d.beat);
  if(t<0){const c=d.bpb+b+1;$('#recBar').textContent=c>0?'Cuenta: '+c:'Prepárate…'}else $('#recBar').textContent='Compás '+(Math.floor(b/d.bpb)+1);
  const cb=((b%d.bpb)+d.bpb)%d.bpb;document.querySelectorAll('#recBeats i').forEach((x,i)=>{x.classList.toggle('on',i===cb);x.classList.toggle('d',i===0)});requestAnimationFrame(recDraw)}
-function recTap(v,el){if(!rec.run)return;const now=ctx.currentTime;const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0);hit(rec.inst,v,now);rec.taps.push({t:now-lat,v});rec.last=now;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),90)}
+function recTap(v,el){if(!rec.run)return;const now=ctx.currentTime;if(rec.lastPad&&rec.lastPad.v===v&&now-rec.lastPad.t<.06)return;rec.lastPad={v,t:now};const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0);hit(rec.inst,v,now);rec.taps.push({t:now-lat,v});rec.last=now;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),90)}
 function recStopRun(){rec.run=false;clearInterval(rec.timer)}
-function recCancel(){if(rec.run)recStopRun()}
-function recFinish(){recStopRun();const d=recDims();const on=new Map();
- rec.taps.forEach(tp=>{const k=Math.round((tp.t-rec.t0)/d.step);if(k>=0)on.set(k,Math.max(on.get(k)||0,tp.v))});
+function recCancel(){if(rec.run)recStopRun();pvStop()}
+function recFinish(){recStopRun();const d=recDims();const on=new Map(),raw=[];
+ rec.taps.forEach(tp=>{const x=(tp.t-rec.t0)/d.step,k=Math.round(x);if(k>=0){on.set(k,Math.max(on.get(k)||0,tp.v));raw.push({x:Math.max(0,x),v:tp.v})}});
  if(!on.size){recShow('setup');$('#recTitle').textContent='Grabar tocando';return}
  const maxK=Math.max(...on.keys()),bars=Math.max(1,Math.ceil((maxK+1)/d.barSteps));let P=bars;
  for(let p=1;p<bars&&p<=8;p++){const L=(bars-p)*d.barSteps,off=p*d.barSteps;let m=0,u=0;for(let k=0;k<L;k++){const a=on.has(k),b=on.has(k+off);if(a||b)u++;if(a&&b)m++}if(u>=2&&m/u>=.7){P=p;break}}
- rec.res={on,bars,P,d};recBuild();recShow('res')}
-function recBuild(){const {on,bars,P,d}=rec.res,len=P*d.barSteps,reps=Math.ceil(bars/P),cnt=new Array(len).fill(0),val=new Array(len).fill(0);
- on.forEach((v,k)=>{const i=k%len;cnt[i]++;val[i]=Math.max(val[i],v)});const th=reps>=3?2:1;rec.res.pattern=val.map((v,i)=>cnt[i]>=th?v:0);
+ rec.res={on,raw,bars,P,d};recBuild();recShow('res')}
+function recBuild(){pvStop();const {raw,bars,P,d}=rec.res,len=P*d.barSteps,reps=Math.ceil(bars/P),val=new Array(len).fill(0);
+ // agrupa los toques de todas las vueltas que caen casi en el mismo sitio (evita golpes dobles)
+ const xs=raw.map(r=>({p:((r.x%len)+len)%len,v:r.v})).sort((a,b)=>a.p-b.p),cl=[];
+ xs.forEach(x=>{const c=cl[cl.length-1];if(c&&x.p-c.last<.75){c.ps.push(x.p);c.v=Math.max(c.v,x.v);c.last=x.p}else cl.push({ps:[x.p],v:x.v,last:x.p})});
+ if(cl.length>1){const a=cl[0],z=cl[cl.length-1];if(a.ps[0]+len-z.last<.75){a.ps.push(...z.ps.map(p=>p-len));a.v=Math.max(a.v,z.v);cl.pop()}}
+ const th=reps>=3?2:1;
+ cl.forEach(c=>{if(c.ps.length<th)return;const m=c.ps.reduce((s,p)=>s+p,0)/c.ps.length,k=((Math.round(m)%len)+len)%len;val[k]=Math.max(val[k],c.v)});
+ rec.res.pattern=val;
  const n=P===1?'1 compás':P+' compases';$('#recLen').textContent=n;
  $('#recMsg').textContent=P<bars?`Patrón de ${n}: lo tocaste ${Math.floor(bars/P)} ${Math.floor(bars/P)===1?'vez':'veces'} (${bars} compases grabados).`:`No encontré una repetición clara, así que uso los ${bars} compases grabados. Ajusta el largo si hace falta.`;
  const ins=INST.find(i=>i.id===rec.inst),pat=rec.res.pattern;
  $('#recPrev').innerHTML=`<div class="grid" style="grid-template-columns:repeat(${len},minmax(24px,1fr))">${pat.map((v,k)=>{const st=v?ins.strokes[v-1]:null;return `<div class="cell${st?' '+st.l:''}${k%d.sub===0?' bt':''}${k%d.barSteps===0?' bar':''}" style="--c:${ins.color}">${st?GL[st.l]:''}</div>`}).join('')}</div>`;
  const s=sec(),same=s.sub===d.sub;$('#recPut').textContent=`Poner en «${s.name}» (${ins.name})`;$('#recPut').disabled=!same;
  $('#recPutNote').textContent=same?`Se repite hasta llenar «${s.name}» y reemplaza lo que tenía ${ins.name}.`:`«${s.name}» usa otra subdivisión: crea una sección nueva.`}
-function recPlay(){ensureAudio();const {pattern,d}=rec.res,t0=ctx.currentTime+.1,sd=60/(song().bpm||100)/d.sub;for(let r=0;r<2;r++)pattern.forEach((v,k)=>{if(v)hit(rec.inst,v,t0+(r*pattern.length+k)*sd)})}
-function recApply(newSec){const {pattern,d}=rec.res,len=pattern.length;
+const pv={run:false,timer:null,n:0,next:0};
+function pvStop(){if(!pv.run)return;pv.run=false;clearInterval(pv.timer);const b=$('#recPlay');if(b)b.textContent='Escuchar'}
+function recPlay(){if(pv.run){pvStop();return}ensureAudio();const {pattern,d}=rec.res,sd=60/(song().bpm||100)/d.sub;pv.run=true;pv.n=0;pv.next=ctx.currentTime+.1;$('#recPlay').textContent='Parar';
+ pv.timer=setInterval(()=>{const now=ctx.currentTime;while(pv.next<now+.12){const k=pv.n%pattern.length,v=pattern[k];if(v)hit(rec.inst,v,pv.next);pv.n++;pv.next+=sd}},25)}
+function recApply(newSec){pvStop();const {pattern,d}=rec.res,len=pattern.length;
  if(newSec){const ins=INST.find(i=>i.id===rec.inst);edit(()=>{const t=pat({},len);t[rec.inst]=pattern.slice();song().sections.push({id:uid(),name:ins.name+' grabado',steps:len,sub:d.sub,bpb:d.bpb,tracks:t});cur.sec=song().sections.length-1})}
  else{const s=sec();if(s.sub!==d.sub)return;edit(()=>{s.tracks[rec.inst]=Array.from({length:s.steps},(_,k)=>pattern[k%len])})}
  closeModals();setEd(true);render()}
@@ -397,7 +406,7 @@ document.addEventListener('click',e=>{
  if(t.id==='recStop'){if(rec.taps.length)recFinish();else{recStopRun();recShow('setup')}return}
  if(t.dataset.rlen){const r=rec.res;r.P=Math.max(1,Math.min(r.bars,r.P+(+t.dataset.rlen)));recBuild();return}
  if(t.id==='recPlay'){recPlay();return}
- if(t.id==='recAgain'){recStart();return}
+ if(t.id==='recAgain'){pvStop();recStart();return}
  if(t.id==='recNew'){recApply(true);return}
  if(t.id==='recPut'){recApply(false);return}
  if(t.dataset.pad)return;
