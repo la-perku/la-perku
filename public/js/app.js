@@ -113,7 +113,10 @@ const GL={dot:'<i></i>',acc:'<i>&gt;</i>',mute:'<i>×</i>',hand:'<i>m</i>'};
 let edKey='';
 function renderEditor(){const box=$('#editorBox'),old=box.querySelector('.scroll'),key=cur.song+'|'+cur.sec+'|'+cur.view,x=old&&key===edKey?old.scrollLeft:0;
  const f=document.activeElement&&box.contains(document.activeElement)&&document.activeElement.dataset?{i:document.activeElement.dataset.i,s:document.activeElement.dataset.s}:null;
+ const wy=window.scrollY,bh=box.offsetHeight;box.style.minHeight=bh+'px';
  box.innerHTML=cur.view==='grid'?gridHTML():scoreSVG();edKey=key;const n=box.querySelector('.scroll');if(n&&x)n.scrollLeft=x;
+ if(Math.abs(window.scrollY-wy)>1)window.scrollTo(window.scrollX,wy);
+ requestAnimationFrame(()=>{box.style.minHeight='';const m=box.querySelector('.scroll');if(m&&x&&Math.abs(m.scrollLeft-x)>1)m.scrollLeft=x;if(Math.abs(window.scrollY-wy)>1)window.scrollTo(window.scrollX,wy)});
  if(f&&f.i!=null){const c=box.querySelector(`[data-i="${f.i}"][data-s="${f.s}"]`);if(c&&c.focus)try{c.focus({preventScroll:true})}catch(e){}}}
 function gridHTML(){
  const s=sec(),n=s.steps,b=s.sub,bb=b*BPB(s);
