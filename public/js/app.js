@@ -103,7 +103,11 @@ function renderTabs(){
  document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.view===cur.view));renderSel();
 }
 const GL={dot:'<i></i>',acc:'<i>&gt;</i>',mute:'<i>×</i>',hand:'<i>m</i>'};
-function renderEditor(){$('#editorBox').innerHTML=cur.view==='grid'?gridHTML():scoreSVG()}
+let edKey='';
+function renderEditor(){const box=$('#editorBox'),old=box.querySelector('.scroll'),key=cur.song+'|'+cur.sec+'|'+cur.view,x=old&&key===edKey?old.scrollLeft:0;
+ const f=document.activeElement&&box.contains(document.activeElement)&&document.activeElement.dataset?{i:document.activeElement.dataset.i,s:document.activeElement.dataset.s}:null;
+ box.innerHTML=cur.view==='grid'?gridHTML():scoreSVG();edKey=key;const n=box.querySelector('.scroll');if(n&&x)n.scrollLeft=x;
+ if(f&&f.i!=null){const c=box.querySelector(`[data-i="${f.i}"][data-s="${f.s}"]`);if(c&&c.focus)try{c.focus({preventScroll:true})}catch(e){}}}
 function gridHTML(){
  const s=sec(),n=s.steps,b=s.sub,bb=b*BPB(s);
  let h=`<div class="scroll gridwrap"><div class="grid" style="grid-template-columns:var(--hw) repeat(${n},minmax(34px,1fr))"><div class="corner"></div>`;
