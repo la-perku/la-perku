@@ -296,3 +296,9 @@ body.sbar{padding-bottom:calc(144px + env(safe-area-inset-bottom))}
 .addopt:hover{border-color:var(--ink)}
 .addopt.added{animation:pop .35s}@keyframes pop{50%{transform:scale(1.08);background:var(--red);color:#fff}}
 @media(prefers-reduced-motion:reduce){.addopt.added{animation:none}}
+
+/* ── zona segura del iPhone (notch / barra de estado) en la app instalada ── */
+.top{padding-top:calc(16px + env(safe-area-inset-top));padding-left:max(4vw,14px,env(safe-area-inset-left));padding-right:max(4vw,14px,env(safe-area-inset-right))}
+.login{padding-top:calc(24px + env(safe-area-inset-top))}
+.player .pin{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+@media(min-width:761px){.player .pin{padding-left:max(4vw,env(safe-area-inset-left));padding-right:max(4vw,env(safe-area-inset-right))}}
