@@ -49,7 +49,7 @@
       <option value="4-3">4/4 · tresillos</option>
       <option value="4-4">4/4 · semicorcheas</option>
     </select>
-    <select id="secBeats" class="edit-only" aria-label="Duración"></select>
+    <div class="edit-only dur2" id="secDur" role="group" aria-label="Duración de la sección"><div class="stp"><span>Compases</span><button type="button" data-dur="bar" data-d="-1" aria-label="Un compás menos">−</button><input id="durBars" type="number" inputmode="numeric" min="0" max="64" aria-label="Compases"><button type="button" data-dur="bar" data-d="1" aria-label="Un compás más">+</button></div><div class="stp"><span>Tiempos extra</span><button type="button" data-dur="beat" data-d="-1" aria-label="Un tiempo menos">−</button><input id="durBeats" type="number" inputmode="numeric" min="0" max="7" aria-label="Tiempos extra"><button type="button" data-dur="beat" data-d="1" aria-label="Un tiempo más">+</button></div></div>
     <button class="btn edit-only" id="dupSec" type="button">Duplicar</button>
     <button class="btn edit-only" id="delSec" type="button">Borrar sección</button>
     <button class="btn edit-only recbtn" id="recBtn" type="button"><i></i>Grabar tocando</button>

@@ -107,8 +107,7 @@ function renderSongBar(){
 function renderTabs(){
  $('#secTabs').innerHTML=song().sections.map((s,k)=>`<button type="button" data-sec="${k}" class="${k===cur.sec?'on':''}">${esc(s.name)}</button>`).join('')+`<button type="button" id="newSec" class="edit-only">+ Sección</button>`;
  const sc=sec(),bp=BPB(sc),bt=sc.steps/sc.sub;$('#secName').value=sc.name;$('#secMeter').value=bp+'-'+sc.sub;
- const opts=[...new Set([1,2,4,6,8,12,16,24,32,bt])].sort((a,b)=>a-b);
- $('#secBeats').innerHTML=opts.map(v=>`<option value="${v}"${v===bt?' selected':''}>${v%bp===0?(v/bp)+(v/bp===1?' compás':' compases'):v+(v===1?' tiempo':' tiempos')}</option>`).join('');
+ $('#durBars').value=Math.floor(bt/bp);$('#durBeats').value=bt%bp;$('#durBeats').max=bp-1;
  document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.view===cur.view));renderSel();
 }
 const GL={dot:'<i></i>',acc:'<i>&gt;</i>',mute:'<i>×</i>',hand:'<i>m</i>'};
@@ -381,11 +380,13 @@ function recApply(newSec){pvStop();const {pattern,d}=rec.res,len=pattern.length;
  closeModals();setEd(true);render()}
 
 /* ---------- events ---------- */
+function setDur(bt){const s=sec();bt=Math.max(1,Math.min(256,Math.round(bt)));if(bt*s.sub===s.steps){renderTabs();return}edit(()=>resize(s,bt*s.sub,s.sub));renderTabs();renderEditor();renderArr()}
 function resize(s,steps,sub){const os=s.sub;INST.forEach(i=>{const a=s.tracks[i.id]||[],o=new Array(steps).fill(0);a.forEach((v,k)=>{if(!v)return;const j=k*sub/os;if(Number.isInteger(j)&&j<steps)o[j]=v});s.tracks[i.id]=o});s.steps=steps;s.sub=sub}
 function emptySec(name){return {id:uid(),name,steps:48,sub:3,bpb:4,tracks:pat({},48)}}
 document.addEventListener('click',e=>{
  if(!$('#addMenu').hidden&&!e.target.closest('#arrAdd')){$('#addMenu').hidden=true;$('#addToggle').setAttribute('aria-expanded','false')}
  const t=e.target.closest('button,[data-i],label,[data-close],[data-mclose]');if(!t)return;
+ if(t.dataset.dur){if(!canEdit())return;const sc=sec(),bp=BPB(sc),bt=sc.steps/sc.sub;setDur(bt+(+t.dataset.d)*(t.dataset.dur==='bar'?bp:1));return}
  if(t.matches('[data-i][data-s]')){const i=+t.dataset.i,k=+t.dataset.s,ins=INST[i];
   if(!canEdit()){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
   if(cur.view==='score'){const L=tool.len||1,st=Math.floor(k/L)*L,stk=Math.min(tool.stk,ins.strokes.length);
@@ -464,7 +465,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='songName'){const v=t.value.trim()||'Sin nombre';edit(()=>song().name=v);renderSongBar();return}
  if(t.id==='secName'){const v=t.value.trim()||'Sección';edit(()=>sec().name=v);renderTabs();renderArr();return}
  if(t.id==='secMeter'){const [bp,sb]=t.value.split('-').map(Number);edit(()=>{const s=sec(),bt=s.steps/s.sub;resize(s,bt*sb,sb);s.bpb=bp});renderTabs();renderEditor();renderArr();return}
- if(t.id==='secBeats'){const bt=+t.value;edit(()=>{const s=sec();resize(s,bt*s.sub,s.sub)});renderEditor();renderArr();return}
+ if(t.id==='durBars'||t.id==='durBeats'){const bp=BPB(sec());setDur((+$('#durBars').value||0)*bp+Math.max(0,Math.min(bp-1,+$('#durBeats').value||0)));return}
 });
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.vol)return;myVol[t.dataset.vol]=+t.value/100;saveMyVol();t.style.setProperty('--pct',(t.value/1.5)+'%');t.nextElementSibling.textContent=t.value+'%';applyGains()});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.vol){const [id]=[e.target.dataset.vol];const i=INST.find(x=>x.id===id);if(!playing)preview(id,i.strokes.length>1&&id!=='zurdo'&&id!=='contra'&&id!=='cort'&&id!=='tamb'?2:1)}});
