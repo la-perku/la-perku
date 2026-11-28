@@ -33,10 +33,16 @@ const VIEWS={songs:'',sounds:'sonidos',users:'usuarios'};
 function go(v,fromHash){if(v==='users'&&!isAdmin)v='songs';if(!VIEWS.hasOwnProperty(v))v='songs';document.body.dataset.view=v;
  document.querySelectorAll('.ditem[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
  if(!fromHash){const h=VIEWS[v];if(('#'+h)!==location.hash&&!(h===''&&!location.hash)){try{history.pushState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){location.hash=h}}}
- if(v==='users')loadUsers();window.scrollTo(0,0)}
+ if(v==='users')loadUsers();window.scrollTo(0,0);setTimeout(topCalc,0)}
 function fromHash(){const h=location.hash.slice(1);const v=Object.keys(VIEWS).find(k=>VIEWS[k]===h&&h)||'songs';go(v,true)}
 function openMenu(on){const d=$('#drawer');d.hidden=!on;$('#menuBtn').setAttribute('aria-expanded',on);if(on){$('#dWho').textContent=$('#whoName').textContent;const f=d.querySelector('.ditem.on')||d.querySelector('.ditem');setTimeout(()=>f&&f.focus(),30)}else $('#menuBtn').focus()}
 window.addEventListener('popstate',fromHash);
+let topLimit=120;
+function topCalc(){const v=document.body.dataset.view,h=v==='songs'?$('#songTitle'):document.querySelector(v==='sounds'?'.v-sounds h2':'.v-users h2');
+ $('#topTitle').textContent=v==='songs'?(state.songs.length?song().name:'La Perku'):v==='sounds'?'Sonidos':'Usuarios';
+ topLimit=h?h.getBoundingClientRect().bottom+window.scrollY-44:120;topCheck()}
+function topCheck(){$('#topbar').classList.toggle('show',window.scrollY>topLimit)}
+window.addEventListener('scroll',topCheck,{passive:true});window.addEventListener('resize',topCalc,{passive:true});
 document.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p)return;e.preventDefault();recTap(+p.dataset.pad,p)});
 function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
 function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol}))}catch(e2){}}}
@@ -94,7 +100,7 @@ function renderSongBar(){
  $('#songSel').innerHTML=state.songs.map((s,k)=>`<option value="${k}"${k===cur.song?' selected':''}>${esc(s.name)}</option>`).join('');
  $('#songName').value=song().name;$('#songTitle').textContent=song().name;
  $('#songList').innerHTML=state.songs.map((s,k)=>`<button type="button" class="songitem" data-song="${k}" aria-current="${k===cur.song}">${esc(s.name)}<small>${s.sections.length} partes · ${s.bpm} BPM</small></button>`).join('');
- updSave();
+ updSave();setTimeout(topCalc,0);
 }
 function renderTabs(){
  $('#secTabs').innerHTML=song().sections.map((s,k)=>`<button type="button" data-sec="${k}" class="${k===cur.sec?'on':''}">${esc(s.name)}</button>`).join('')+`<button type="button" id="newSec" class="edit-only">+ Sección</button>`;
