@@ -26,8 +26,8 @@ supabase/
 
 ### 1. Supabase
 1. En tu proyecto, abre **SQL Editor**, pega `supabase/schema.sql` y ejecútalo.
-2. Después pega `supabase/seed.sql` y ejecútalo. Crea los usuarios `vicho`
-   (admin) y `perku` (normal), la canción Atún y los sonidos.
+2. Después pega `supabase/seed.sql` y ejecútalo. Antes, cambia `ADMIN` y
+   `MUSICO` por los nombres de usuario reales. Crea esos usuarios, la canción Atún y los sonidos.
 3. **Authentication → Sign In / Providers → Email**:
    - Email activado.
    - **Confirm email: desactivado** (los usuarios no tienen correo real).
@@ -43,7 +43,8 @@ El proyecto está en **Workers & Pages** como Worker conectado a este repo:
 - `wrangler.jsonc` le dice que publique solo la carpeta `public/`.
 
 Cada `git push` a `main` publica una versión nueva en
-https://la-perku.laperku.workers.dev
+https://la-perku.github.io/la-perku/ (principal, sin Cloudflare)
+https://la-perku.laperku.workers.dev (reserva)
 
 ### 3. Instalar en el móvil
 Abre la URL de Cloudflare:
