@@ -29,6 +29,14 @@ const CK='laperku-cache';
 let sb=null;
 try{if(window.supabase&&CFG.url&&CFG.anonKey&&!/TU[-_]/.test(CFG.url+CFG.anonKey))sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'laperku-auth'}})}catch(e){}
 function setNet(off){$('#net').hidden=!off}
+const VIEWS={songs:'',sounds:'sonidos',users:'usuarios'};
+function go(v,fromHash){if(v==='users'&&!isAdmin)v='songs';if(!VIEWS.hasOwnProperty(v))v='songs';document.body.dataset.view=v;
+ document.querySelectorAll('.ditem[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
+ if(!fromHash){const h=VIEWS[v];if(('#'+h)!==location.hash&&!(h===''&&!location.hash)){try{history.pushState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){location.hash=h}}}
+ if(v==='users')loadUsers();window.scrollTo(0,0)}
+function fromHash(){const h=location.hash.slice(1);const v=Object.keys(VIEWS).find(k=>VIEWS[k]===h&&h)||'songs';go(v,true)}
+function openMenu(on){const d=$('#drawer');d.hidden=!on;$('#menuBtn').setAttribute('aria-expanded',on);if(on){$('#dWho').textContent=$('#whoName').textContent;const f=d.querySelector('.ditem.on')||d.querySelector('.ditem');setTimeout(()=>f&&f.focus(),30)}else $('#menuBtn').focus()}
+window.addEventListener('popstate',fromHash);
 function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}catch(e){return null}}
 function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol}))}catch(e2){}}}
 function useData(d){state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp0()}
@@ -40,7 +48,7 @@ async function load(){
  useData({songs:s.data.map(r=>Object.assign({id:r.id,name:r.name},r.data)),samples:set.samples,credits:set.credits,vol:set.vol});
  writeCache();setNet(false);
 }
-function enter(){isAdmin=me.role==='admin';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);$('#whoName').textContent=me.name+' · '+(isAdmin?'admin':'músico');$('#discard').hidden=true;render();if(isAdmin)loadUsers()}
+function enter(){document.body.dataset.view='songs';setTimeout(fromHash,0);isAdmin=me.role==='admin';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);$('#whoName').textContent=me.name+' · '+(isAdmin?'admin':'músico');$('#discard').hidden=true;render();if(isAdmin)loadUsers()}
 async function membership(){const {data,error}=await sb.rpc('claim_membership');if(error)throw error;return data}
 async function startSession(user){
  let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
@@ -49,7 +57,7 @@ async function startSession(user){
  loadErr='';try{await load()}catch(e){const c=readCache();if(c&&c.songs){useData(c);setNet(true)}else loadErr='No se pudieron cargar las canciones ('+((e&&e.message)||'error')+').'}
  enter();return true;
 }
-async function leave(){if(playing)stop();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(CK)}catch(e){}me=null;isAdmin=false;users=[];useData({});document.body.classList.remove('in','is-admin');$('#lu').value='';$('#lpw').value='';$('#lerr').textContent=''}
+async function leave(){if(playing)stop();document.body.dataset.view='songs';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(CK)}catch(e){}me=null;isAdmin=false;users=[];useData({});document.body.classList.remove('in','is-admin');$('#lu').value='';$('#lpw').value='';$('#lerr').textContent=''}
 async function loadUsers(){if(!isAdmin||!sb)return;
  const [m,i]=await Promise.all([sb.from('members').select('user_id,username'),sb.from('invites').select('username,role').order('username')]);
  if(m.error||i.error){$('#users').innerHTML='<p class="empty">No se pudo cargar la lista de usuarios.</p>';return}
@@ -254,7 +262,7 @@ async function discard(){if(playing)stop();setStatus('Cargando la versión guard
 function resize(s,steps,sub){const os=s.sub;INST.forEach(i=>{const a=s.tracks[i.id]||[],o=new Array(steps).fill(0);a.forEach((v,k)=>{if(!v)return;const j=k*sub/os;if(Number.isInteger(j)&&j<steps)o[j]=v});s.tracks[i.id]=o});s.steps=steps;s.sub=sub}
 function emptySec(name){return {id:uid(),name,steps:48,sub:3,bpb:4,tracks:pat({},48)}}
 document.addEventListener('click',e=>{
- const t=e.target.closest('button,[data-i],label');if(!t)return;
+ const t=e.target.closest('button,[data-i],label,[data-close]');if(!t)return;
  if(t.matches('[data-i][data-s]')){const i=+t.dataset.i,k=+t.dataset.s,ins=INST[i];
   if(!isAdmin){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
   edit(()=>{const tr=sec().tracks[ins.id];tr[k]=(tr[k]+1)%(ins.strokes.length+1)});
@@ -278,7 +286,10 @@ document.addEventListener('click',e=>{
  if(t.id==='newSong'){if(playing)stop();edit(()=>{const s=emptySec('Groove');state.songs.push({id:uid(),name:'Canción nueva',bpm:160,sections:[s],arr:[{s:s.id,r:4}]});cur.song=state.songs.length-1;cur.sec=0});render();$('#songName').focus();$('#songName').select();return}
  if(t.id==='delSong'){if(state.songs.length<2){setStatus('Tiene que quedar al menos una canción');return}
   confirm2(t,()=>{if(playing)stop();edit(()=>{deleted.add(song().id);state.songs.splice(cur.song,1);cur.sec=0;clamp()});render()});return}
- if(t.id==='logout'){leave();return}
+ if(t.id==='menuBtn'){openMenu(true);return}
+ if(t.hasAttribute('data-close')){openMenu(false);return}
+ if(t.dataset.go){go(t.dataset.go);openMenu(false);return}
+ if(t.id==='logout'){openMenu(false);leave();return}
  if(t.dataset.urm!==undefined){const u=users[+t.dataset.urm];if(!u)return;if(me&&u.username===me.name){umsg('No puedes quitarte a ti mismo');return}if(u.role==='admin'&&users.filter(x=>x.role==='admin').length<2){umsg('Tiene que quedar al menos un admin');return}
   confirm2(t,async()=>{const a=await sb.from('invites').delete().eq('username',u.username);const b=await sb.from('members').delete().eq('username',u.username);umsg(a.error||b.error?'No se pudo quitar el usuario':u.username+' ya no puede entrar');loadUsers()});return}
  if(!isAdmin&&/^(undo|save|discard|newSong|delSong|newSec|dupSec|delSec|addArr)$/.test(t.id))return;
@@ -304,6 +315,7 @@ let bpm0=null;
 $('#bpmR').addEventListener('input',e=>{if(!state.songs.length)return;if(bpm0===null)bpm0=JSON.stringify(state.songs);song().bpm=+e.target.value;$('#bpm').value=e.target.value});
 $('#bpmR').addEventListener('change',()=>{if(bpm0!==null){hist.push(bpm0);bpm0=null}dirty();renderArr()});
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('#drawer').hidden){openMenu(false);return}
  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();playing?stop():start()}
  if(isAdmin&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}

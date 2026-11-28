@@ -21,9 +21,9 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" class="sym"><symbol id="lp-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0d0c"/><g fill="#e0241b"><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(0 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(45 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(90 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(135 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(180 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(225 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(270 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="35" fill="#e0241b"/><circle cx="50" cy="50" r="35" fill="none" stroke="#0f0d0c" stroke-width="3"/><path d="M33 36a24 24 0 0 1 20-11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><g stroke="#0f0d0c" stroke-width="5.5" stroke-linecap="round"><line x1="27" y1="76" x2="70" y2="31"/><line x1="73" y1="76" x2="30" y2="31"/></g><circle cx="71" cy="30" r="6.5" fill="#0f0d0c"/><circle cx="29" cy="30" r="6.5" fill="#0f0d0c"/></symbol></svg>
 <div id="login" class="login"><form id="loginForm" autocomplete="on"><svg class="mark big" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><h1>La Perku</h1><p>Las canciones de la perku. Entra con tu usuario.</p><label>Usuario<input id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input id="lpw" name="password" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Entrar</button><p id="lerr" class="lerr" role="alert"></p></form></div>
 <header class="top band">
-  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName"></span><span id="net" class="offline" hidden>sin conexión</span><button id="logout" type="button">Salir</button></p></div></div></div>
+  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName"></span><span id="net" class="offline" hidden>sin conexión</span></p></div></div><button type="button" id="menuBtn" class="menubtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/></svg></button></div>
 </header>
-<section class="band songs">
+<section class="band v-songs songs">
   <div class="row songrow">
     <select id="songSel" aria-label="Canción"></select>
     <input id="songName" class="admin-only" type="text" aria-label="Nombre de la canción">
@@ -37,7 +37,7 @@
     <button class="btn" id="discard" type="button" hidden>Descartar cambios</button>
   </div>
 </section>
-<section class="band editor">
+<section class="band v-songs editor">
   <div class="tabs" id="secTabs"></div>
   <div class="row sectools">
     <input id="secName" class="admin-only" type="text" aria-label="Nombre de la sección">
@@ -58,28 +58,38 @@
     <span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span>
     <span><i class="lg" style="border:2px solid var(--red);border-radius:50%;color:var(--red)">m</i>mano (repe)</span></p>
 </section>
-<section class="band mix">
+<section class="band v-songs mix">
   <h2>Volúmenes</h2>
   <div class="mixer" id="mixer"></div>
 </section>
-<section class="band arr">
+<section class="band v-songs arr">
   <h2>Estructura de la canción</h2>
   <div class="chips" id="arr"></div>
   <div class="row admin-only"><select id="addSecSel" aria-label="Sección para añadir"></select><button class="btn" id="addArr" type="button">Añadir a la estructura</button><span id="dur" class="note"></span></div>
 </section>
-<details class="band sndd admin-only" id="usersBox">
-  <summary><h2>Usuarios</h2><span>Quién puede entrar en La Perku</span></summary>
+<section class="band view v-users admin-only" id="usersBox">
+  <div class="vhead"><button type="button" class="back" data-go="songs" aria-label="Volver a canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.4-1.4L10.8 12l5.6-5.6z"/></svg></button><div><h2>Usuarios</h2><p class="note">Quién puede entrar en La Perku</p></div></div>
   <div id="users" class="users"></div>
   <form id="addUser" class="row" autocomplete="off"><input id="nu" type="text" placeholder="Nombre de usuario" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Nombre del nuevo usuario"><select id="nr" aria-label="Tipo de usuario"><option value="viewer">Normal: ver y escuchar</option><option value="admin">Admin: crear y editar</option></select><button class="btn" type="submit">Añadir</button></form>
   <p class="note" id="umsg" role="status"></p>
   <p class="note">La contraseña de cada usuario es su mismo nombre. En cuanto lo añades, ya puede entrar.</p>
-</details>
-<details class="band sndd">
-  <summary><h2>Sonidos</h2><span>Cambiar o probar los golpes</span></summary>
-  <p class="note">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres de Freesound, como los <a href="https://freesound.org/people/BeppeB/sounds/">golpes de repinique de BeppeB</a>, o buscar <a href="https://freesound.org/search/?q=surdo">surdo</a>, <a href="https://freesound.org/search/?q=caixa+samba">caixa</a> y <a href="https://freesound.org/search/?q=tamborim">tamborim</a>. Usad los que tengan licencia CC0 o CC-BY (en ese caso, citad al autor). Al guardar, los sonidos quedan dentro de la página para todo el grupo.</p>
+</section>
+<section class="band view v-sounds">
+  <div class="vhead"><button type="button" class="back" data-go="songs" aria-label="Volver a canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.4-1.4L10.8 12l5.6-5.6z"/></svg></button><div><h2>Sonidos</h2><p class="note">Prueba o cambia el sonido de cada golpe</p></div></div>
+  <p class="note admin-only">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres de Freesound, como los <a href="https://freesound.org/people/BeppeB/sounds/">golpes de repinique de BeppeB</a>, o buscar <a href="https://freesound.org/search/?q=surdo">surdo</a>, <a href="https://freesound.org/search/?q=caixa+samba">caixa</a> y <a href="https://freesound.org/search/?q=tamborim">tamborim</a>. Usad los que tengan licencia CC0 o CC-BY (en ese caso, citad al autor). Al guardar, los sonidos quedan dentro de la página para todo el grupo.</p>
   <div class="snd" id="sounds"></div>
   <p class="note" id="credits"></p>
-</details>
+</section>
+<div id="drawer" class="drawer" hidden>
+  <div class="dback" data-close></div>
+  <nav class="dpanel" aria-label="Menú">
+    <div class="dhead"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><b>La Perku</b><span id="dWho"></span></div><button type="button" class="dclose" data-close aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
+    <button type="button" class="ditem" data-go="songs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>Canciones</button>
+    <button type="button" class="ditem" data-go="sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Sonidos</button>
+    <button type="button" class="ditem admin-only" data-go="users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1a4.2 4.2 0 0 1 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>Usuarios</button>
+    <button type="button" class="ditem dout" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l1.4 1.4L17.8 12l-6.4-6.4L10 7l3.6 3.6H3v2.8h10.6zM19 3h-8v2h8v14h-8v2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>Salir</button>
+  </nav>
+</div>
 <footer class="player" id="player">
   <div class="pbar"><i id="prog"></i></div>
   <div class="pin">
