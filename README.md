@@ -73,3 +73,8 @@ versión nueva.
 - Caja: "Caixa Vazada Hit" de Sassaby (CC0)
 - Zurdo, contra y cortadores: "Surdo.L" de mariobastos (CC BY-NC 3.0)
 - Tamborines: "tamborim" de Renato_Oliveira (CC0)
+
+
+## Roles y contraseñas
+
+Ejecuta una vez `supabase/roles.sql` en el SQL Editor de Supabase. Añade los roles admin, director, jefa y músico, el nombre visible, el instrumento asignado y el cambio de contraseña obligatorio la primera vez.

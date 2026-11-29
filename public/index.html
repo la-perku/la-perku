@@ -23,12 +23,24 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" class="sym"><symbol id="lp-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0d0c"/><g fill="#e0241b"><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(0 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(45 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(90 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(135 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(180 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(225 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(270 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="35" fill="#e0241b"/><circle cx="50" cy="50" r="35" fill="none" stroke="#0f0d0c" stroke-width="3"/><path d="M33 36a24 24 0 0 1 20-11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><g stroke="#0f0d0c" stroke-width="5.5" stroke-linecap="round"><line x1="27" y1="76" x2="70" y2="31"/><line x1="73" y1="76" x2="30" y2="31"/></g><circle cx="71" cy="30" r="6.5" fill="#0f0d0c"/><circle cx="29" cy="30" r="6.5" fill="#0f0d0c"/></symbol></svg>
 <div id="login" class="login"><form id="loginForm" autocomplete="on"><svg class="mark big" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><h1>La Perku</h1><p>Las canciones de la perku. Entra con tu usuario.</p><label>Usuario<input id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input id="lpw" name="password" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Entrar</button><p id="lerr" class="lerr" role="alert"></p></form></div>
 <header class="top band">
-  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName"></span><span id="net" class="offline" hidden>sin conexión</span></p></div></div><button type="button" id="menuBtn" class="menubtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/></svg></button></div>
+  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName" hidden></span><span id="net" class="offline" hidden>sin conexión</span></p></div></div><button type="button" id="meBtn" class="mebtn" aria-label="Mi perfil" aria-haspopup="dialog"><span id="meIni"></span></button></div>
 </header>
 <section class="band view v-lib" id="libBox">
   <div class="libhead"><h2>Canciones</h2></div>
   <div class="liblist" id="libList"></div>
   <button type="button" class="newsong admin-only" id="newSong">+ Nueva canción</button>
+
+  <details class="panel admin-only" id="pSounds"><summary><span>Sonidos</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></summary><div class="pbody">
+  <p class="note admin-only">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres de Freesound, como los <a href="https://freesound.org/people/BeppeB/sounds/">golpes de repinique de BeppeB</a>, o buscar <a href="https://freesound.org/search/?q=surdo">surdo</a>, <a href="https://freesound.org/search/?q=caixa+samba">caixa</a> y <a href="https://freesound.org/search/?q=tamborim">tamborim</a>. Usad los que tengan licencia CC0 o CC-BY (en ese caso, citad al autor). Al guardar, los sonidos quedan dentro de la página para todo el grupo.</p>
+  <div class="snd" id="sounds"></div>
+  <p class="note" id="credits"></p>
+</div></details>
+  <details class="panel users-only" id="pUsers"><summary><span>Usuarios</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></summary><div class="pbody" id="usersBox">
+  <div id="users" class="users"></div>
+  <form id="addUser" class="row" autocomplete="off"><input id="nu" type="text" placeholder="Nombre de usuario" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Nombre del nuevo usuario"><select id="nr" aria-label="Rol"><option value="viewer">Músico: escuchar</option><option value="director">Director: canciones y sonidos</option><option value="jefa">Jefa: usuarios</option><option value="admin" class="onlyadmin">Admin: todo</option></select><button class="btn" type="submit">Añadir</button></form>
+  <p class="note" id="umsg" role="status"></p>
+  <p class="note">La primera vez cada persona entra con su nombre de usuario como contraseña y la app le pide elegir una nueva.</p>
+</div></details>
 </section>
 <section class="band v-songs songs">
   <div class="songhead">
@@ -42,13 +54,34 @@
   </div>
   <select id="songSel" hidden aria-hidden="true" tabindex="-1"></select>
 </section>
-<section class="band v-songs opener">
-  <button type="button" class="opensheet" id="openSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg><span>Ver gráfico y partitura</span><svg class="up" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z"/></svg></button>
+
+<section class="band v-songs pcard player" id="player" aria-label="Reproductor">
+  <div class="pin">
+    <div class="nowp"><span id="nowSong" hidden></span><b id="nowSec"></b></div>
+    <div class="pctl">
+      <button type="button" class="pbtn" id="prev" aria-label="Sección anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button type="button" id="play" aria-label="Tocar"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="is" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+      <button type="button" class="pbtn" id="next" aria-label="Sección siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="pextra">
+      <span id="ptime">0:00</span>
+      <button type="button" class="pchip" id="speedBtn" aria-haspopup="dialog" aria-label="Velocidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-8.5 12h2.2A7 7 0 1 1 19 12a7 7 0 0 1-.7 4h2.2A9 9 0 0 0 12 4zm4.2 4.4-5 5.1a1.6 1.6 0 1 0 2.2 2.2l2.8-7.3z"/></svg><span id="speedLbl">Normal</span></button>
+      <button type="button" class="pbtn" id="volBtn" aria-haspopup="dialog" aria-label="Volúmenes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
+    </div>
+  </div>
+  <div class="pbar"><i id="prog"></i></div>
 </section>
-<section class="band v-songs arr">
-  <div class="lhead"><h2 id="arrTitle">Estructura</h2><span class="note" id="arrNote"></span></div>
+<section class="band v-songs pickbox">
+  <button type="button" class="pickbtn" id="pickBtn" aria-expanded="false" aria-controls="pickPanel"><span class="pk">Escuchar</span><b id="pickLbl">Canción completa</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  <div class="pickpanel" id="pickPanel" hidden>
+    <label class="pkrow pkhead"><input type="checkbox" id="pkFull"><span>Canción completa</span></label>
+    <div class="pkparts" id="pkParts"></div>
+    <button type="button" class="newsong" id="pkGo">Escuchar</button>
+  </div>
+</section>
+<section class="band v-songs arr edit-only">
+  <div class="lhead"><h2 id="arrTitle">Estructura</h2><span class="note" id="arrNote">Cómo suena la canción completa: orden y cuántas veces se repite cada parte</span></div>
   <div class="arrlist" id="arr"></div>
-  <button type="button" class="clearsel" id="clearSel" hidden>Volver a escuchar toda la canción</button>
   <div class="addpart" id="arrAdd">
     <button type="button" class="addtoggle" id="addToggle" aria-expanded="false" aria-controls="addMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg><span id="addLbl">Añadir parte</span></button>
     <div class="addmenu" id="addMenu" hidden><span class="addhint">Toca una parte para añadirla al final</span><div class="addopts" id="addOpts"></div></div>
@@ -56,30 +89,50 @@
   <p class="note" id="dur"></p>
   <button type="button" class="dangerlink edit-only" id="delSong">Borrar esta canción</button>
 </section>
-<section class="band view v-users admin-only" id="usersBox">
-  <div class="vhead"><button type="button" class="back" data-go="lib" aria-label="Volver a canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.4-1.4L10.8 12l5.6-5.6z"/></svg></button><div><h2>Usuarios</h2><p class="note">Quién puede entrar en La Perku</p></div></div>
-  <div id="users" class="users"></div>
-  <form id="addUser" class="row" autocomplete="off"><input id="nu" type="text" placeholder="Nombre de usuario" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Nombre del nuevo usuario"><select id="nr" aria-label="Tipo de usuario"><option value="viewer">Normal: ver y escuchar</option><option value="admin">Admin: crear y editar</option></select><button class="btn" type="submit">Añadir</button></form>
-  <p class="note" id="umsg" role="status"></p>
-  <p class="note">La contraseña de cada usuario es su mismo nombre. En cuanto lo añades, ya puede entrar.</p>
+<section class="band v-songs views">
+  <button type="button" class="acc" data-acc="grid" aria-expanded="false" aria-controls="accBody"><span>Gráfico</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  <button type="button" class="acc" data-acc="score" aria-expanded="false" aria-controls="accBody"><span>Partitura</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  <div class="accbody" id="accBody" hidden>
+    <div class="acctools"><span class="zoom gonly"><button type="button" class="zb" data-zoom="-1" aria-label="Hacer el gráfico más pequeño">−</button><button type="button" class="zb" data-zoom="1" aria-label="Hacer el gráfico más grande">+</button></span><span class="sp"></span><button type="button" class="helpbtn" id="helpBtn" aria-label="Ayuda: cómo leer y editar">?</button></div>
+    <div id="edWrap">
+<div class="tabs" id="secTabs"></div>
+  <div class="row sectools">
+    <input id="secName" class="edit-only" type="text" aria-label="Nombre de la sección">
+    <select id="secMeter" class="edit-only" aria-label="Compás">
+      <option value="2-4">2/4 · semicorcheas</option>
+      <option value="4-3">4/4 · tresillos</option>
+      <option value="4-4">4/4 · semicorcheas</option>
+    </select>
+    <div class="edit-only dur2" id="secDur" role="group" aria-label="Duración de la sección"><div class="stp"><span>Compases</span><button type="button" data-dur="bar" data-d="-1" aria-label="Un compás menos">−</button><input id="durBars" type="number" inputmode="numeric" min="0" max="64" aria-label="Compases"><button type="button" data-dur="bar" data-d="1" aria-label="Un compás más">+</button></div><div class="stp"><span>Tiempos extra</span><button type="button" data-dur="beat" data-d="-1" aria-label="Un tiempo menos">−</button><input id="durBeats" type="number" inputmode="numeric" min="0" max="7" aria-label="Tiempos extra"><button type="button" data-dur="beat" data-d="1" aria-label="Un tiempo más">+</button></div></div>
+    <button class="btn edit-only" id="dupSec" type="button">Duplicar</button>
+    <button class="btn edit-only" id="delSec" type="button">Borrar sección</button>
+    <button class="btn edit-only recbtn" id="recBtn" type="button"><i></i>Grabar tocando</button>
+  </div>
+  <div id="editorBox"></div>
+    </div>
+  </div>
 </section>
-<section class="band view v-sounds">
-  <div class="vhead"><button type="button" class="back" data-go="lib" aria-label="Volver a canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.4-1.4L10.8 12l5.6-5.6z"/></svg></button><div><h2>Sonidos</h2><p class="note">Prueba o cambia el sonido de cada golpe</p></div></div>
-  <p class="note admin-only">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres de Freesound, como los <a href="https://freesound.org/people/BeppeB/sounds/">golpes de repinique de BeppeB</a>, o buscar <a href="https://freesound.org/search/?q=surdo">surdo</a>, <a href="https://freesound.org/search/?q=caixa+samba">caixa</a> y <a href="https://freesound.org/search/?q=tamborim">tamborim</a>. Usad los que tengan licencia CC0 o CC-BY (en ese caso, citad al autor). Al guardar, los sonidos quedan dentro de la página para todo el grupo.</p>
-  <div class="snd" id="sounds"></div>
-  <p class="note" id="credits"></p>
-</section>
-<div id="drawer" class="drawer" hidden>
-  <div class="dback" data-close></div>
-  <nav class="dpanel" aria-label="Menú">
-    <div class="dhead"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><b>La Perku</b><span id="dWho"></span></div><button type="button" class="dclose" data-close aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
-    <button type="button" class="ditem" data-go="lib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>Canciones</button>
-    <button type="button" class="ditem" data-go="sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Sonidos</button>
-    <button type="button" class="ditem admin-only" data-go="users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1a4.2 4.2 0 0 1 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>Usuarios</button>
-    <button type="button" class="ditem" id="pwBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H5v14h14V9h-2V6a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9zm3 7a2 2 0 0 1 1 3.7V19h-2v-2.3A2 2 0 0 1 12 13z"/></svg>Cambiar mi contraseña</button>
-    <button type="button" class="ditem dout" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l1.4 1.4L17.8 12l-6.4-6.4L10 7l3.6 3.6H3v2.8h10.6zM19 3h-8v2h8v14h-8v2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>Salir</button>
-  <p class="dver" id="dVer"></p>
-  </nav>
+
+
+
+<div class="modal" id="helpModal" hidden>
+  <div class="mback" data-mclose></div>
+  <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="mhead"><h2 id="helpTitle">Cómo leerlo</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
+    <div id="helpBody" class="helpbody"></div>
+    <p class="legend"><span><i class="lg" style="color:var(--red)">●</i>normal / abierto</span><span><i class="lg" style="background:var(--red);color:#fff">&gt;</i>fuerte (repe y caja)</span><span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span></p>
+  </div>
+</div>
+<div class="modal" id="meModal" hidden>
+  <div class="mback" data-mclose></div>
+  <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="meTitle">
+    <div class="mhead"><h2 id="meTitle">Mi perfil</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
+    <div class="mecard"><span class="mebig" id="meBig"></span><div><b id="meName"></b><span id="meUser"></span></div></div>
+    <dl class="meinfo"><div><dt>Rol</dt><dd id="meRole"></dd></div><div><dt>Instrumento</dt><dd id="meInst"></dd></div></dl>
+    <form id="meForm" class="pwform"><label>Tu nombre (como lo ve el grupo)<input id="meNameIn" type="text" maxlength="30" autocomplete="nickname"></label><p class="imperr" id="meErr" role="alert"></p><button type="submit" class="btn">Guardar nombre</button></form>
+    <div class="meacts"><button type="button" class="btn" id="pwBtn">Cambiar contraseña</button><button type="button" class="btn danger" id="logout">Salir de la cuenta</button></div>
+    <p class="dver" id="dVer"></p>
+  </div>
 </div>
 <div class="modal" id="songModal" hidden>
   <div class="mback" data-mclose></div>
@@ -170,50 +223,8 @@
     </details>
   </div>
 </div>
-<div class="sheet" id="sheet" hidden role="dialog" aria-modal="false" aria-labelledby="shSong">
-  <div class="shead">
-    <button type="button" class="shclose" id="closeSheet" aria-label="Cerrar gráfico y partitura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
-    <div class="stt"><b id="shSong"></b><span id="shWhat"></span></div>
-    <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-view="grid" class="on">Gráfico</button><button type="button" data-view="score">Partitura</button></div>
-  </div>
-  <div class="sbody" id="edWrap">
-  <div class="tabs" id="secTabs"></div>
-  <div class="row sectools">
-    <input id="secName" class="edit-only" type="text" aria-label="Nombre de la sección">
-    <select id="secMeter" class="edit-only" aria-label="Compás">
-      <option value="2-4">2/4 · semicorcheas</option>
-      <option value="4-3">4/4 · tresillos</option>
-      <option value="4-4">4/4 · semicorcheas</option>
-    </select>
-    <div class="edit-only dur2" id="secDur" role="group" aria-label="Duración de la sección"><div class="stp"><span>Compases</span><button type="button" data-dur="bar" data-d="-1" aria-label="Un compás menos">−</button><input id="durBars" type="number" inputmode="numeric" min="0" max="64" aria-label="Compases"><button type="button" data-dur="bar" data-d="1" aria-label="Un compás más">+</button></div><div class="stp"><span>Tiempos extra</span><button type="button" data-dur="beat" data-d="-1" aria-label="Un tiempo menos">−</button><input id="durBeats" type="number" inputmode="numeric" min="0" max="7" aria-label="Tiempos extra"><button type="button" data-dur="beat" data-d="1" aria-label="Un tiempo más">+</button></div></div>
-    <button class="btn edit-only" id="dupSec" type="button">Duplicar</button>
-    <button class="btn edit-only" id="delSec" type="button">Borrar sección</button>
-    <button class="btn edit-only recbtn" id="recBtn" type="button"><i></i>Grabar tocando</button>
-  </div>
-  <div id="editorBox"></div>
-  <p class="legend"><span class="cuehint">Toca un número de arriba para que empiece a sonar desde ahí<span class="edit-only"> o para añadir y borrar columnas</span>. </span><span class="edit-only">Toca una casilla para cambiar el golpe:</span>
-    <span><i class="lg" style="color:var(--red)">●</i>normal / abierto</span>
-    <span><i class="lg" style="background:var(--red);color:#fff">&gt;</i>fuerte (repe y caja)</span>
-    <span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span>
-    <span><i class="lg" style="border:2px solid var(--red);border-radius:50%;color:var(--red)">m</i>mano (repe)</span></p>
-  </div>
-</div>
-<footer class="player" id="player">
+<footer class="savefoot" id="saveFoot">
   <div class="savebar" id="savebar" hidden><span id="status"></span><button type="button" class="sbb" id="undo">Deshacer</button><button type="button" class="sbb" id="discard">Deshacer todo</button><button type="button" class="sbb primary" id="save">Guardar</button></div>
-  <div class="pbar"><i id="prog"></i></div>
-  <div class="pin">
-    <button type="button" class="nowp" id="nowBtn" aria-label="Abrir gráfico y partitura"><b id="nowSong"></b><span id="nowSec"></span></button>
-    <div class="pctl">
-      <button type="button" class="pbtn" id="prev" aria-label="Sección anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button type="button" id="play" aria-label="Tocar"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="is" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
-      <button type="button" class="pbtn" id="next" aria-label="Sección siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-    </div>
-    <div class="pextra">
-      <span id="ptime">0:00</span>
-      <button type="button" class="pchip" id="speedBtn" aria-haspopup="dialog" aria-label="Velocidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-8.5 12h2.2A7 7 0 1 1 19 12a7 7 0 0 1-.7 4h2.2A9 9 0 0 0 12 4zm4.2 4.4-5 5.1a1.6 1.6 0 1 0 2.2 2.2l2.8-7.3z"/></svg><span id="speedLbl">Normal</span></button>
-      <button type="button" class="pbtn" id="volBtn" aria-haspopup="dialog" aria-label="Volúmenes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
-    </div>
-  </div>
 </footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
