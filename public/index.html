@@ -23,26 +23,27 @@
 <div class="topbar" id="topbar" aria-hidden="true"><span id="topTitle"></span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" class="sym"><symbol id="lp-logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0d0c"/><g fill="#e0241b"><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(0 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(45 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(90 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(135 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(180 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(225 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(270 50 50)"/><rect x="47.5" y="4" width="5" height="9" rx="1.5" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="35" fill="#e0241b"/><circle cx="50" cy="50" r="35" fill="none" stroke="#0f0d0c" stroke-width="3"/><path d="M33 36a24 24 0 0 1 20-11" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><g stroke="#0f0d0c" stroke-width="5.5" stroke-linecap="round"><line x1="27" y1="76" x2="70" y2="31"/><line x1="73" y1="76" x2="30" y2="31"/></g><circle cx="71" cy="30" r="6.5" fill="#0f0d0c"/><circle cx="29" cy="30" r="6.5" fill="#0f0d0c"/></symbol></svg>
 <div id="login" class="login"><form id="loginForm" autocomplete="on"><svg class="mark big" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><h1>La Perku</h1><p>Las canciones de la perku. Entra con tu usuario.</p><label>Usuario<input id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input id="lpw" name="password" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Entrar</button><p id="lerr" class="lerr" role="alert"></p></form></div>
-<header class="top band">
-  <div class="brand"><div class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><div><h1>La Perku</h1><p class="who"><span id="whoName" hidden></span><span id="net" class="offline" hidden>sin conexión</span></p></div></div><button type="button" id="meBtn" class="mebtn" aria-label="Mi perfil" aria-haspopup="dialog"><span id="meIni"></span></button></div>
-</header>
+<span id="net" class="offline netpill" hidden>sin conexión</span><span id="whoName" hidden></span><span id="meIni" hidden></span>
 <section class="band view v-lib" id="libBox">
   <div class="libhead"><h2>Canciones</h2></div>
   <div class="liblist" id="libList"></div>
   <button type="button" class="newsong admin-only" id="newSong">+ Nueva canción</button>
-
-  <details class="panel admin-only" id="pSounds"><summary><span>Sonidos</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></summary><div class="pbody">
+</section>
+<section class="band view v-sounds" id="soundsView"><h2 class="vt">Sonidos</h2>
   <p class="note admin-only">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres.</p>
   <div class="snd" id="sounds"></div>
   <p class="note" id="credits"></p>
-</div></details>
-  <details class="panel users-only" id="pUsers"><summary><span>Usuarios</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></summary><div class="pbody" id="usersBox">
+</section>
+<section class="band view v-users" id="usersView"><h2 class="vt">Usuarios</h2><div id="usersBox">
   <div id="users" class="users"></div>
   <form id="addUser" class="row" autocomplete="off"><input id="nu" type="text" placeholder="Nombre de usuario" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Nombre del nuevo usuario"><select id="nr" aria-label="Rol"><option value="viewer">Músico: escuchar</option><option value="director">Director: canciones y sonidos</option><option value="jefa">Jefa: usuarios</option><option value="admin" class="onlyadmin">Admin: todo</option></select><button class="btn" type="submit">Añadir</button></form>
   <p class="note" id="umsg" role="status"></p>
   <p class="note">La primera vez cada persona entra con su nombre de usuario como contraseña y la app le pide elegir una nueva.</p>
-</div></details>
-</section>
+</div></section>
+<section class="band view v-me" id="meView"><h2 class="vt">Mi perfil</h2><div class="mecard"><span class="mebig" id="meBig"></span><div><b id="meName"></b><span id="meUser"></span></div></div>
+    <dl class="meinfo"><div><dt>Rol</dt><dd id="meRole"></dd></div><div><dt>Instrumento</dt><dd id="meInst"></dd></div></dl>
+    <div class="meacts"><button type="button" class="btn" id="pwBtn">Cambiar contraseña</button><button type="button" class="btn danger" id="logout">Salir de la cuenta</button></div>
+    <p class="dver" id="dVer"></p></section>
 <section class="band v-songs songs">
   <div class="songhead">
     <button type="button" class="back" data-go="lib" aria-label="Volver a la lista de canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7 1.4-1.4L10.8 12l5.6-5.6z"/></svg></button>
@@ -120,16 +121,6 @@
     <div class="mhead"><h2 id="helpTitle">Cómo leerlo</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
     <div id="helpBody" class="helpbody"></div>
     <p class="legend"><span><i class="lg" style="color:var(--red)">●</i>normal / abierto</span><span><i class="lg" style="background:var(--red);color:#fff">&gt;</i>fuerte (repe y caja)</span><span><i class="lg" style="border:2px solid #4a3fb0;color:#4a3fb0">×</i>apagado</span></p>
-  </div>
-</div>
-<div class="modal" id="meModal" hidden>
-  <div class="mback" data-mclose></div>
-  <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="meTitle">
-    <div class="mhead"><h2 id="meTitle">Mi perfil</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
-    <div class="mecard"><span class="mebig" id="meBig"></span><div><b id="meName"></b><span id="meUser"></span></div></div>
-    <dl class="meinfo"><div><dt>Rol</dt><dd id="meRole"></dd></div><div><dt>Instrumento</dt><dd id="meInst"></dd></div></dl>
-    <div class="meacts"><button type="button" class="btn" id="pwBtn">Cambiar contraseña</button><button type="button" class="btn danger" id="logout">Salir de la cuenta</button></div>
-    <p class="dver" id="dVer"></p>
   </div>
 </div>
 <div class="modal" id="songModal" hidden>
@@ -221,6 +212,12 @@
     </details>
   </div>
 </div>
+<nav class="tabbar" id="tabbar" aria-label="Secciones">
+  <button type="button" class="tab" data-tab="lib" aria-label="Canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3v10.6A4 4 0 1 0 12 17V8h5.5c.5 0 .9-.6.6-1.1C16.7 4.6 14.7 3 12 3z"/></svg><span>Canciones</span></button>
+  <button type="button" class="tab admin-only" data-tab="sounds" aria-label="Sonidos"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><path d="M4 8l4.5 10.6M20 8l-4.5 10.6M12 11v8"/><path d="M15 2.5 18.5 6M9 2.5 5.5 6"/></svg><span>Sonidos</span></button>
+  <button type="button" class="tab users-only" data-tab="users" aria-label="Usuarios"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.7-3.4 3.2-5.3 6.2-5.3s5.5 1.9 6.2 5.3"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.3c2.6-.3 4.6 1.3 5.1 4.2"/></svg><span>Usuarios</span></button>
+  <button type="button" class="tab" data-tab="me" aria-label="Mi perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.3"/><path d="M3.6 20.6c.9-4.3 4.2-6.8 8.4-6.8s7.5 2.5 8.4 6.8c.1.5-.3.9-.8.9H4.4c-.5 0-.9-.4-.8-.9z"/></svg><span>Perfil</span></button>
+</nav>
 <footer class="savefoot" id="saveFoot">
   <div class="savebar" id="savebar" hidden><span id="status"></span><button type="button" class="sbb" id="undo">Deshacer</button><button type="button" class="sbb" id="discard">Deshacer todo</button><button type="button" class="sbb primary" id="save">Guardar</button></div>
 </footer>

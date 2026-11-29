@@ -33,19 +33,20 @@ const CK='laperku-cache';
 let sb=null;
 try{if(window.supabase&&CFG.url&&CFG.anonKey&&!/TU[-_]/.test(CFG.url+CFG.anonKey))sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'laperku-auth'}})}catch(e){}
 function setNet(off){$('#net').hidden=!off}
-const VIEWS={lib:'',songs:'cancion'};
-function go(v,fromHash){if(v!=='songs'&&playing)stop();if(!VIEWS.hasOwnProperty(v))v='lib';if(v==='songs'&&!state.songs.length)v='lib';if(v!=='songs')closeSheet();document.body.dataset.view=v;
- document.querySelectorAll('.ditem[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
+const VIEWS={lib:'',songs:'cancion',sounds:'sonidos',users:'usuarios',me:'perfil'};
+const TABI={lib:0,songs:0,sounds:1,users:2,me:3};
+function go(v,fromHash){if(!VIEWS.hasOwnProperty(v))v='lib';if(v==='songs'&&!state.songs.length)v='lib';if(v==='sounds'&&!isAdmin)v='lib';if(v==='users'&&!canUsers)v='lib';if(v!=='songs'&&playing)stop();closeSheet();
+ const prev=document.body.dataset.view||'lib';if(prev!==v){const d=TABI[v]-TABI[prev]||(v==='songs'?1:prev==='songs'&&v==='lib'?-1:0);document.body.classList.remove('slide-l','slide-r');void document.body.offsetWidth;if(d)document.body.classList.add(d>0?'slide-r':'slide-l');clearTimeout(go.t);go.t=setTimeout(()=>document.body.classList.remove('slide-l','slide-r'),320)}
+ document.body.dataset.view=v;document.querySelectorAll('.tab').forEach(b=>{const on=TABI[b.dataset.tab]===TABI[v];b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(v==='users')loadUsers();if(v==='me')renderMe();
  if(!fromHash){const h=VIEWS[v];if(('#'+h)!==location.hash&&!(h===''&&!location.hash)){try{history.pushState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){location.hash=h}}}
  window.scrollTo(0,0);setTimeout(topCalc,0)}
 function fromHash(){const h=location.hash.slice(1);const v=Object.keys(VIEWS).find(k=>VIEWS[k]===h&&h)||'lib';go(v,true)}
 function openMenu(on){if(!$('#drawer'))return;const d=$('#drawer');d.hidden=!on;$('#menuBtn').setAttribute('aria-expanded',on);if(on){$('#dWho').textContent=$('#whoName').textContent;const f=d.querySelector('.ditem.on')||d.querySelector('.ditem');setTimeout(()=>f&&f.focus(),30)}else $('#menuBtn').focus()}
 window.addEventListener('popstate',fromHash);
 let topLimit=120;
-function topCalc(){const v=document.body.dataset.view,h=document.querySelector(v==='songs'?'#songTitle':v==='lib'?'.v-lib h2':v==='sounds'?'.v-sounds h2':'.v-users h2');
- $('#topTitle').textContent=v==='songs'?(state.songs.length?song().name:'La Perku'):v==='lib'?'Canciones':v==='sounds'?'Sonidos':'Usuarios';
- const r=h&&h.getBoundingClientRect();topLimit=r&&r.height?r.bottom+window.scrollY-44:120;topCheck()}
-function topCheck(){$('#topbar').classList.toggle('show',window.scrollY>topLimit)}
+function topCalc(){}
+function topCheck(){}
 window.addEventListener('scroll',()=>{topCheck();closeColMenu()},{passive:true});document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('scroll'))closeColMenu()},{passive:true,capture:true});document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cue!=null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}if(e.key==='Escape'){closeColMenu();closeSheet()}});window.addEventListener('resize',topCalc,{passive:true});
 document.addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p)return;e.preventDefault();recTap(+p.dataset.pad,p)});
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('Sin respuesta del servidor')),ms))]);
@@ -65,7 +66,7 @@ async function load(){
  writeCache();setNet(false);
 }
 function enter(){editing=false;document.body.classList.remove('editing');document.body.dataset.view='lib';setTimeout(fromHash,0);isAdmin=me.role==='admin'||me.role==='director';canUsers=me.role==='admin'||me.role==='jefa';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);document.body.classList.toggle('can-users',canUsers);document.body.classList.toggle('is-root',me.role==='admin');renderMe();$('#editBtn').setAttribute('aria-pressed','false');$('#editLbl').textContent='Editar';render();if(canUsers)loadUsers()}
-function renderMe(){if(!me)return;$('#meIni').textContent=ini(myName());$('#meBig').textContent=ini(myName());$('#meName').textContent=myName();$('#meUser').textContent='@'+me.name;$('#meRole').textContent=ROLE[me.role]||me.role;$('#meInst').textContent=instName(me.instrument);$('#meBtn').setAttribute('aria-label','Mi perfil: '+myName())}
+function renderMe(){if(!me)return;$('#meBig').textContent=ini(myName());$('#meName').textContent=myName();$('#meUser').textContent='@'+me.name;$('#meRole').textContent=ROLE[me.role]||me.role;$('#meInst').textContent=instName(me.instrument)}
 async function membership(){const {data,error}=await tmo(sb.rpc('claim_membership'),5000);if(error)throw error;return data}
 async function startSession(user){
  let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
@@ -318,7 +319,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='37';
+const APPV='38';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -583,7 +584,7 @@ document.addEventListener('click',e=>{
  if(t.hasAttribute('data-close')){openMenu(false);return}
  if(t.dataset.go){go(t.dataset.go);openMenu(false);return}
  if(t.id==='logout'){leave();return}
- if(t.id==='pwBtn'){closeModals();if(me&&sb)openPw(false);return}
+  if(t.id==='pwBtn'){if(me&&sb)openPw(false);return}
  if(t.dataset.pwclose!==undefined){if(!$('#pwModal').dataset.forced)$('#pwModal').hidden=true;return}
  if(t.id==='pwOut'){$('#pwModal').hidden=true;leave();return}
  if(t.dataset.urole!==undefined&&uDraft){uDraft.role=t.dataset.urole;renderUsers();return}
@@ -591,7 +592,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.ucancel){const u=users[uOpen];uDraft={role:u.role,instrument:u.instrument,display:u.display};renderUsers();return}
  if(t.dataset.ureset!==undefined){const u=users[+t.dataset.ureset];if(!u)return;confirm2(t,async()=>{const {error}=await sb.rpc('admin_reset_password',{uname:u.username});if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message);else{umsg('Listo: la contraseña de '+u.username+' vuelve a ser '+u.username+' y tendrá que cambiarla al entrar');loadUsers()}});return}
  if(t.dataset.uedit!==undefined){const k=+t.dataset.uedit;if(uOpen===k){if(uChanged()){saveUser();return}uOpen=-1;uDraft=null}else{const u=users[k];uOpen=k;uDraft={role:u.role,instrument:u.instrument,display:u.display}}renderUsers();return}
- if(t.id==='meBtn'){renderMe();openModal('#meModal',true);return}
+ if(t.dataset.tab){go(t.dataset.tab);return}
  if(t.id==='helpBtn'){$('#helpBody').innerHTML=helpHTML();openModal('#helpModal',true);return}
  if(t.id==='copyTxt'){openMenu(false);if(state.songs.length)copySong();return}
  if(t.id==='importTxt'){openMenu(false);if(!isAdmin||!state.songs.length)return;$('#impErr').textContent='';$('#impText').value='';openModal('#impModal',true);return}
