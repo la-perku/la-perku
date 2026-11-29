@@ -277,6 +277,31 @@ function renderSel(){if(!state.songs.length)return;const so=song();
  $('#selChips').innerHTML=`<button type="button" class="selc full" data-full="1" aria-pressed="${cur.mode==='song'}"><i></i>Canción completa</button>`+so.sections.map(s=>`<button type="button" class="selc" data-sel="${esc(s.id)}" aria-pressed="${cur.mode!=='song'&&cur.sel.some(a=>a.s===s.id)}"><i></i>${esc(s.name)}</button>`).join('');renderNow()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
+const APPV='33';
+function parseSongText(txt){const out={secs:[],arr:null,bpm:null},sym={'.':0,'-':0,o:'dot','>':'acc',x:'mute',m:'hand'};let cs=null;
+ const key=t=>t.toLowerCase().replace(/[^a-záéíóúñ]/g,'');
+ const insBy={};INST.forEach(i=>{insBy[key(i.name)]=i;insBy[key(i.short)]=i;insBy[key(i.id)]=i});insBy.cortador=insBy.cortadores||insBy.cort;insBy.tamborin=insBy.tamb;insBy.tamborines=insBy.tamb;
+ txt.replace(/\r/g,'').split('\n').forEach((raw,ln)=>{const l=raw.trim();if(!l)return;
+  let m=l.match(/·\s*(\d{2,3})\s*bpm/i);if(m&&!cs){out.bpm=+m[1];return}
+  if(/^estructura\s*:/i.test(l)){const body=l.replace(/^estructura\s*:/i,'').trim();if(body&&!/vac/i.test(body))out.arr=body.split(',').map(x=>{const mm=x.trim().match(/^(.*?)\s*[×x]\s*(\d+)$/i);return mm?{name:mm[1].trim(),r:+mm[2]}:{name:x.trim(),r:1}}).filter(a=>a.name);return}
+  if(/^leyenda/i.test(l))return;
+  m=l.match(/^\[(.+?)\]\s*(.*)$/);if(m){const rest=m[2];const bpm=rest.match(/(\d)\s*\/\s*4/);const sub=/semicorch/i.test(rest)?4:/tresill/i.test(rest)?3:(rest.match(/\((\d)\s*casillas/)||[])[1];cs={name:m[1].trim(),bpb:bpm?+bpm[1]:4,sub:+(sub||4),rows:{}};out.secs.push(cs);return}
+  m=l.match(/^([A-Za-zÁÉÍÓÚáéíóúñÑ.]+)\s+(\|.*)$/);if(m&&cs){const ins=insBy[key(m[1])];if(!ins)throw new Error('Línea '+(ln+1)+': no reconozco el instrumento "'+m[1]+'"');
+   const cells=[...m[2].replace(/[|\s]/g,'')];const arr=cells.map(c=>{const v=sym[c.toLowerCase()];if(v===undefined)throw new Error('Línea '+(ln+1)+': símbolo "'+c+'" desconocido');if(!v)return 0;let k=ins.strokes.findIndex(s=>s.l===v);if(k<0&&v==='mute')k=ins.strokes.findIndex(s=>s.l==='acc');if(k<0)k=0;return k+1});cs.rows[ins.id]=arr;return}
+ });
+ out.secs=out.secs.filter(x=>Object.keys(x.rows).length);if(!out.secs.length&&!out.arr&&!out.bpm)throw new Error('No encontré ninguna sección en el texto');return out}
+function applySongText(txt){const p=parseSongText(txt),so=song(),ch=[];
+ edit(()=>{if(p.bpm&&p.bpm!==so.bpm){ch.push('bpm '+so.bpm+' → '+p.bpm);so.bpm=p.bpm}
+  p.secs.forEach(x=>{const steps=Math.max(...Object.values(x.rows).map(r=>r.length));let s=so.sections.find(y=>y.name.trim().toLowerCase()===x.name.toLowerCase());const isNew=!s;
+   if(!s){s={id:uid(),name:x.name,steps,sub:x.sub,bpb:x.bpb,tracks:{}};so.sections.push(s)}
+   const diff=[];if(!isNew&&(s.steps!==steps||s.sub!==x.sub||BPB(s)!==x.bpb))diff.push('duración');
+   s.steps=steps;s.sub=x.sub;s.bpb=x.bpb;
+   INST.forEach(i=>{const old=(s.tracks[i.id]||[]).join(',');const nw=x.rows[i.id]?x.rows[i.id].slice(0,steps):(isNew?[]:(s.tracks[i.id]||[]).slice(0,steps));while(nw.length<steps)nw.push(0);if(!isNew&&old!==nw.join(','))diff.push(i.short);s.tracks[i.id]=nw});
+   if(isNew)ch.push('nueva sección «'+x.name+'»');else if(diff.length)ch.push('«'+x.name+'»: '+diff.join(', '));});
+  if(p.arr){const by=n=>so.sections.find(y=>y.name.trim().toLowerCase()===n.toLowerCase());const miss=p.arr.filter(a=>!by(a.name)).map(a=>a.name);if(miss.length)throw new Error('La estructura nombra secciones que no existen: '+miss.join(', '));
+   const na=p.arr.map(a=>({s:by(a.name).id,r:Math.max(1,Math.min(32,a.r))}));if(JSON.stringify(na)!==JSON.stringify(so.arr)){so.arr=na;ch.push('estructura')}}
+ });
+ clamp();render();return ch}
 function songText(){const so=song();if(!so)return '';const by=Object.fromEntries(so.sections.map(x=>[x.id,x]));
  const sym={dot:'o',acc:'>',mute:'x',hand:'m'};const L=[];
  L.push(so.name+' · '+so.bpm+' bpm');
@@ -493,6 +518,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.go){go(t.dataset.go);openMenu(false);return}
  if(t.id==='logout'){openMenu(false);leave();return}
  if(t.id==='copyTxt'){openMenu(false);if(state.songs.length)copySong();return}
+ if(t.id==='importTxt'){openMenu(false);if(!isAdmin||!state.songs.length)return;$('#impErr').textContent='';$('#impText').value='';openModal('#impModal',true);return}
+ if(t.id==='impApply'){const v=$('#impText').value;if(!v.trim()){$('#impErr').textContent='Pega primero el texto';return}try{if(!editing)setEditing(true);const ch=applySongText(v);closeModals();setStatus(ch.length?'Importado ('+ch.join(' · ')+'). Revisa y dale a Guardar':'El texto no cambia nada de la canción')}catch(e){$('#impErr').textContent=e.message}return}
  if(t.dataset.urm!==undefined){const u=users[+t.dataset.urm];if(!u)return;if(me&&u.username===me.name){umsg('No puedes quitarte a ti mismo');return}if(u.role==='admin'&&users.filter(x=>x.role==='admin').length<2){umsg('Tiene que quedar al menos un admin');return}
   confirm2(t,async()=>{const a=await sb.from('invites').delete().eq('username',u.username);const b=await sb.from('members').delete().eq('username',u.username);umsg(a.error||b.error?'No se pudo quitar el usuario':u.username+' ya no puede entrar');loadUsers()});return}
  if(!isAdmin&&/^(undo|save|discard|newSong)$/.test(t.id))return;
@@ -546,6 +573,8 @@ $('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin
  $('#nu').value='';umsg(n+' ya puede entrar. Su contraseña es '+n);loadUsers()});
 window.addEventListener('online',()=>{if(me&&!isDirty)load().then(render).catch(()=>{})});
 window.addEventListener('offline',()=>setNet(true));
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
+ let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty)setStatus('Hay una versión nueva de la app: guarda y vuelve a abrirla');else location.reload()})}
+{const v=$('#dVer');if(v)v.textContent='Versión '+APPV}
 boot();
 }
