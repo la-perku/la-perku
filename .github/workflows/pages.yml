@@ -1,7 +1,7 @@
 name: Publicar en GitHub Pages
-# Desactivado hasta que el repositorio sea público y Pages esté activado.
-# Para activarlo, vuelve a añadir:  push: { branches: [main] }
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
