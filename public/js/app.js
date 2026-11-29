@@ -65,16 +65,18 @@ async function membership(){const {data,error}=await tmo(sb.rpc('claim_membershi
 async function startSession(user){
  let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
  if(!m){await sb.auth.signOut();return false}
- me={id:user.id,name:m.username,role:m.role};
+ me={id:user.id,name:m.username,role:m.role,mustChange:!!m.must_change};
  loadErr='';try{await load()}catch(e){const c=readCache();if(c&&c.songs){useData(c);setNet(true)}else loadErr='No se pudieron cargar las canciones ('+((e&&e.message)||'error')+').'}
- enter();takeDraft();return true;
+ enter();takeDraft();if(me.mustChange)openPw(true);return true;
 }
 async function leave(){if(playing)stop();document.body.dataset.view='songs';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(CK)}catch(e){}me=null;isAdmin=false;users=[];useData({});document.body.classList.remove('in','is-admin');$('#lu').value='';$('#lpw').value='';$('#lerr').textContent=''}
 async function loadUsers(){if(!isAdmin||!sb)return;
- const [m,i]=await Promise.all([sb.from('members').select('user_id,username'),sb.from('invites').select('username,role').order('username')]);
+ let [m,i]=await Promise.all([sb.from('members').select('user_id,username'),sb.from('invites').select('username,role,must_change').order('username')]);if(i.error)i=await sb.from('invites').select('username,role').order('username');
  if(m.error||i.error){$('#users').innerHTML='<p class="empty">No se pudo cargar la lista de usuarios.</p>';return}
- const act=new Set(m.data.map(x=>x.username));users=i.data.map(x=>({username:x.username,role:x.role,active:act.has(x.username)}));renderUsers()}
-function renderUsers(){$('#users').innerHTML=users.map((u,k)=>`<div class="urow" style="--c:${u.role==='admin'?'var(--red)':'var(--line2)'}"><b>${esc(u.username)}</b><span>${u.role==='admin'?'Admin':'Normal'}${me&&u.username===me.name?' · tú':u.active?'':' · aún no ha entrado'}</span><button type="button" class="btn" data-urm="${k}">Quitar</button></div>`).join('')}
+ const act=new Set(m.data.map(x=>x.username));users=i.data.map(x=>({username:x.username,role:x.role,mc:!!x.must_change,active:act.has(x.username)}));renderUsers()}
+let uOpen=-1;
+function renderUsers(){$('#users').innerHTML=users.map((u,k)=>{const mine=me&&u.username===me.name,st=mine?'tú':!u.active?'aún no ha entrado':u.mc?'tiene que cambiar la contraseña':'';
+ return `<div class="urow${uOpen===k?' open':''}" style="--c:${u.role==='admin'?'var(--red)':'var(--line2)'}"><div class="uline"><b>${esc(u.username)}</b><span>${u.role==='admin'?'Admin':'Normal'}${st?' · '+st:''}</span><button type="button" class="btn" data-uedit="${k}" aria-expanded="${uOpen===k}">${uOpen===k?'Cerrar':'Editar'}</button></div>${uOpen===k?`<div class="uedit"><div class="seg2" role="group" aria-label="Rol de ${esc(u.username)}"><button type="button" data-urole="${k}" data-r="viewer" class="${u.role!=='admin'?'on':''}">Normal</button><button type="button" data-urole="${k}" data-r="admin" class="${u.role==='admin'?'on':''}">Admin</button></div><button type="button" class="btn" data-ureset="${k}">Restablecer contraseña</button>${mine?'':`<button type="button" class="btn danger" data-urm="${k}">Quitar</button>`}</div>`:''}</div>`}).join('')}
 async function boot(){
  if(!sb){if(offlineEnter())return;$('#lerr').textContent=window.supabase?'Falta configurar Supabase en js/config.js':'Sin conexión con el servidor. Prueba en un rato.';return}
  let sess=null;try{sess=(await tmo(sb.auth.getSession(),5000)).data.session}catch(e){if(offlineEnter())return}
@@ -277,7 +279,19 @@ function renderSel(){if(!state.songs.length)return;const so=song();
  $('#selChips').innerHTML=`<button type="button" class="selc full" data-full="1" aria-pressed="${cur.mode==='song'}"><i></i>Canción completa</button>`+so.sections.map(s=>`<button type="button" class="selc" data-sel="${esc(s.id)}" aria-pressed="${cur.mode!=='song'&&cur.sel.some(a=>a.s===s.id)}"><i></i>${esc(s.name)}</button>`).join('');renderNow()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='33';
+const APPV='34';
+function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
+ $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
+ $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
+async function savePw(){const a=$('#pw1').value,b=$('#pw2').value,er=$('#pwErr');er.textContent='';
+ if(a.length<6){er.textContent='Tiene que tener al menos 6 caracteres';return}
+ if(a!==b){er.textContent='Las dos contraseñas no coinciden';return}
+ if(me&&norm(a)===me.name){er.textContent='No puede ser igual que tu usuario';return}
+ const btn=$('#pwSave');btn.disabled=true;
+ try{const r=await tmo(sb.auth.updateUser({password:a}),10000);if(r.error){er.textContent=/same|different/i.test(r.error.message)?'Tiene que ser distinta de la anterior':'No se pudo cambiar: '+r.error.message;return}
+  try{await sb.rpc('password_changed')}catch(e){}
+  if(me)me.mustChange=false;$('#pwModal').hidden=true;setStatus('Contraseña cambiada ✓');alertLite('Contraseña cambiada')}
+ catch(e){er.textContent='Sin conexión. Prueba otra vez'}finally{btn.disabled=false}}
 function parseSongText(txt){const out={secs:[],arr:null,bpm:null},sym={'.':0,'-':0,o:'dot','>':'acc',x:'mute',m:'hand'};let cs=null;
  const key=t=>t.toLowerCase().replace(/[^a-záéíóúñ]/g,'');
  const insBy={};INST.forEach(i=>{insBy[key(i.name)]=i;insBy[key(i.short)]=i;insBy[key(i.id)]=i});insBy.cortador=insBy.cortadores||insBy.cort;insBy.tamborin=insBy.tamb;insBy.tamborines=insBy.tamb;
@@ -389,7 +403,7 @@ function renderSpeed(){if(!state.songs.length)return;const b=song().bpm||100;
 function setSpeed(k,bpm){speed=k;if(k==='custom')customBpm=bpm;renderSpeed()}
 let lastFocus=null;
 function openModal(id,on){const m=$(id);if(on){lastFocus=document.activeElement;m.hidden=false;const f=m.querySelector('[aria-checked=true],input,button');setTimeout(()=>f&&f.focus(),30)}else{m.hidden=true;if(lastFocus)try{lastFocus.focus()}catch(e){}}}
-function closeModals(){recCancel();document.querySelectorAll('.modal:not([hidden])').forEach(m=>{m.hidden=true});if(lastFocus)try{lastFocus.focus()}catch(e){}}
+function closeModals(){recCancel();document.querySelectorAll('.modal:not([hidden])').forEach(m=>{if(m.id==='pwModal'&&m.dataset.forced)return;m.hidden=true});if(lastFocus)try{lastFocus.focus()}catch(e){}}
 
 
 /* ---------- grabar tocando ---------- */
@@ -517,6 +531,12 @@ document.addEventListener('click',e=>{
  if(t.hasAttribute('data-close')){openMenu(false);return}
  if(t.dataset.go){go(t.dataset.go);openMenu(false);return}
  if(t.id==='logout'){openMenu(false);leave();return}
+ if(t.id==='pwBtn'){openMenu(false);if(me&&sb)openPw(false);return}
+ if(t.dataset.pwclose!==undefined){if(!$('#pwModal').dataset.forced)$('#pwModal').hidden=true;return}
+ if(t.id==='pwOut'){$('#pwModal').hidden=true;leave();return}
+ if(t.dataset.urole!==undefined){const u=users[+t.dataset.urole];if(!u||u.role===t.dataset.r)return;sb.rpc('admin_set_role',{uname:u.username,new_role:t.dataset.r}).then(({error})=>{if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (contrasenas.sql)':error.message);else{umsg(u.username+' ahora es '+(t.dataset.r==='admin'?'admin':'normal'));if(me&&u.username===me.name)location.reload();else loadUsers()}});return}
+ if(t.dataset.ureset!==undefined){const u=users[+t.dataset.ureset];if(!u)return;confirm2(t,async()=>{const {error}=await sb.rpc('admin_reset_password',{uname:u.username});if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (contrasenas.sql)':error.message);else{umsg('Listo: la contraseña de '+u.username+' vuelve a ser '+u.username+' y tendrá que cambiarla al entrar');loadUsers()}});return}
+ if(t.dataset.uedit!==undefined){const k=+t.dataset.uedit;uOpen=uOpen===k?-1:k;renderUsers();return}
  if(t.id==='copyTxt'){openMenu(false);if(state.songs.length)copySong();return}
  if(t.id==='importTxt'){openMenu(false);if(!isAdmin||!state.songs.length)return;$('#impErr').textContent='';$('#impText').value='';openModal('#impModal',true);return}
  if(t.id==='impApply'){const v=$('#impText').value;if(!v.trim()){$('#impErr').textContent='Pega primero el texto';return}try{if(!editing)setEditing(true);const ch=applySongText(v);closeModals();setStatus(ch.length?'Importado ('+ch.join(' · ')+'). Revisa y dale a Guardar':'El texto no cambia nada de la canción')}catch(e){$('#impErr').textContent=e.message}return}
@@ -553,24 +573,27 @@ document.addEventListener('keydown',e=>{
  if(isAdmin&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
 });
 function umsg(t){$('#umsg').textContent=t}
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const n=norm($('#lu').value),p=norm($('#lpw').value),err=$('#lerr'),btn=e.submitter||$('#loginForm button');
- err.textContent='';if(!n||n!==p){err.textContent='Usuario o contraseña incorrectos';return}
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const n=norm($('#lu').value),raw=$('#lpw').value,first=norm(raw)===n,err=$('#lerr'),btn=e.submitter||$('#loginForm button');
+ err.textContent='';if(!n||!raw){err.textContent='Usuario o contraseña incorrectos';return}
  if(!sb){err.textContent='Falta configurar Supabase en js/config.js';return}
  btn.disabled=true;const old=btn.textContent;btn.textContent='Entrando…';
  try{
-  let r=await sb.auth.signInWithPassword({email:EMAIL(n),password:PASS(n)});
-  if(r.error&&/invalid/i.test(r.error.message||'')){const s=await sb.auth.signUp({email:EMAIL(n),password:PASS(n)});if(!s.error&&s.data.session)r={data:{user:s.data.user}};}
+  let r={error:{message:'invalid'}};
+  if(raw.length>=6)r=await sb.auth.signInWithPassword({email:EMAIL(n),password:raw});
+  if(r.error&&first){r=await sb.auth.signInWithPassword({email:EMAIL(n),password:PASS(n)});
+   if(r.error&&/invalid/i.test(r.error.message||'')){const s=await sb.auth.signUp({email:EMAIL(n),password:PASS(n)});if(!s.error&&s.data.session)r={data:{user:s.data.user}};}}
   if(r.error||!r.data||!r.data.user){err.textContent=navigator.onLine===false?'Sin conexión. Para entrar la primera vez necesitas internet':'Usuario o contraseña incorrectos';return}
   if(!await startSession(r.data.user))err.textContent='Este usuario no tiene acceso a La Perku';
  }catch(x){err.textContent='No se pudo entrar. Revisa la conexión'}
  finally{btn.disabled=false;btn.textContent=old}
 });
+$('#pwForm').addEventListener('submit',e=>{e.preventDefault();savePw()});
 $('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin||!sb)return;const n=norm($('#nu').value);
  if(!/^[a-z0-9._ñ-]{3,20}$/.test(n)){umsg('El nombre debe tener de 3 a 20 letras o números, sin espacios');return}
  if(users.some(x=>x.username===n)){umsg('Ese usuario ya existe');return}
  const r=await sb.from('invites').insert({username:n,role:$('#nr').value});
  if(r.error){umsg('No se pudo añadir: '+r.error.message);return}
- $('#nu').value='';umsg(n+' ya puede entrar. Su contraseña es '+n);loadUsers()});
+ $('#nu').value='';umsg(n+' ya puede entrar. La primera vez su contraseña es '+n+' y tendrá que cambiarla');loadUsers()});
 window.addEventListener('online',()=>{if(me&&!isDirty)load().then(render).catch(()=>{})});
 window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});

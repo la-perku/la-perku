@@ -97,7 +97,7 @@ input[type=text],input[type=number],select{min-height:44px;border-radius:10px;bo
 body:not(.in) #app>*:not(#login):not(.sym){display:none!important}body.in #login{display:none}
 body:not(.is-admin) .admin-only{display:none!important}
 .users{display:grid;gap:6px;margin-bottom:12px}
-.urow{display:flex;align-items:center;gap:10px;background:var(--panel);border:1.5px solid var(--line2);border-left:5px solid var(--c,var(--line2));border-radius:10px;padding:6px 6px 6px 12px}
+.urow{display:block;background:var(--panel);border:1.5px solid var(--line2);border-left:5px solid var(--c,var(--line2));border-radius:10px;padding:6px 6px 6px 12px}
 .urow b{flex:1}.urow span{color:var(--muted);font-size:14px}.urow .btn{min-height:36px}
 #addUser input{flex:1 1 180px}
 .mix{border-top:1px solid var(--line)}
@@ -381,3 +381,13 @@ body:not(.in) .topbar{display:none}
 .imphelp{font-size:14px;color:var(--muted);margin:0 0 10px}
 #impText{width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1.5px solid var(--line2);border-radius:10px;background:var(--panel);color:inherit;resize:vertical;white-space:pre;overflow:auto}
 .imperr{color:var(--red);font-weight:600;font-size:14px;min-height:1em;margin:8px 0}
+
+.uline{display:flex;align-items:center;gap:10px}.uline b{flex:none}.uline span{flex:1;color:var(--muted);font-size:14px}
+.uedit{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 4px}
+.seg2{display:inline-flex;border:1.5px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg2 button{min-height:40px;padding:0 14px;border:0;background:transparent;font-weight:700;color:inherit}
+.seg2 button.on{background:var(--black);color:#fff}
+.btn.danger{color:var(--red)}
+.pwform{display:grid;gap:10px}.pwform label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.pwform input{min-height:46px;border:1.5px solid var(--line2);border-radius:10px;padding:0 12px;font-size:16px;background:var(--panel);color:inherit}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;min-height:40px;font-weight:600}
