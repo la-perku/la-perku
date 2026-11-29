@@ -121,7 +121,7 @@ function confirm2(btn,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.tex
 function render(){
  renderLib();
  if(!state.songs.length){document.body.classList.add('nosongs');$('#songSel').innerHTML='';$('#songTitle').textContent='Sin canciones';$('#songList').innerHTML='';updSave();$('#songName').value='';$('#editorBox').innerHTML='<p class="empty">'+esc(loadErr||('Todavía no hay canciones.'+(isAdmin?' Crea la primera con «Nueva canción».':'')))+'</p>';renderMixer();renderSounds();renderUsers();return}
- document.body.classList.remove('nosongs');renderSongBar();renderTabs();renderEditor();renderMixer();renderArr();renderSpeed();renderSounds();renderUsers()}
+ document.body.classList.remove('nosongs');renderSongBar();if($('#pkParts'))renderPick();renderTabs();renderEditor();renderMixer();renderArr();renderSpeed();renderSounds();renderUsers()}
 function renderSongBar(){
  $('#songSel').innerHTML=state.songs.map((s,k)=>`<option value="${k}"${k===cur.song?' selected':''}>${esc(s.name)}</option>`).join('');
  $('#songName').value=song().name;$('#songTitle').textContent=song().name;
@@ -304,22 +304,21 @@ function fmt(t){t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t
 function listTotal(l){const so=song();let t=0;(l||[]).forEach(i=>{const s=so.sections[i];if(s)t+=s.steps*stepSec(s,bpmNow())});return t}
 function songTotal(){return listTotal(playList())}
 function setPlay(on){const b=$('#play');b.classList.toggle('on',on);b.setAttribute('aria-label',on?'Parar':'Tocar')}
-function setProg(p,el){$('#prog').style.setProperty('--p',(Math.min(1,Math.max(0,p))*100)+'%');const tot=state.songs.length?listTotal(playing&&pos?pos.list:playList()):0;$('#ptime').textContent=fmt(el)+' / '+fmt(tot)}
+function setProg(p,el){const pc=(Math.min(1,Math.max(0,p))*100)+'%';$('#prog').style.setProperty('--p',pc);$('#play').style.setProperty('--p',pc);const tot=state.songs.length?listTotal(playing&&pos?pos.list:playList()):0;$('#ptime').textContent=fmt(el)+' / '+fmt(tot)}
 function progress(e){const so=song();if(!pos||!pos.list)return;let done=0;for(let k=0;k<e.li;k++){const s=so.sections[pos.list[k]];if(s)done+=s.steps*stepSec(s,bpmNow())}const s=so.sections[e.si];done+=e.step*stepSec(s,bpmNow());const tot=listTotal(pos.list);setProg(tot?done/tot:0,done)}
 function renderNow(){if(!state.songs.length)return;const so=song();$('#nowSong').textContent=so.name;
  const what=cur.mode==='song'?'Canción completa':(cur.pick||[]).map(id=>{const x=so.sections.find(y=>y.id===id);return x?x.name:''}).filter(Boolean).join(' + ')+' · en bucle';const pl=$('#pickLbl');if(pl)pl.textContent=cur.mode==='song'?'Canción completa':(cur.pick||[]).map(id=>{const x=so.sections.find(y=>y.id===id);return x?x.name:''}).filter(Boolean).join(' + ');
  $('#nowSec').textContent=what;if(!playing)setProg(0,0)}
 function renderSel(){renderNow()}
 let pkDraft=null;
-function openPick(on){const p=$('#pickPanel');if(on==null)on=p.hidden;p.hidden=!on;$('#pickBtn').setAttribute('aria-expanded',on);if(on){pkDraft={full:cur.mode==='song',ids:new Set(cur.pick||[])};renderPick()}}
-function renderPick(){const so=song();$('#pkFull').checked=pkDraft.full;const P=$('#pkParts');P.hidden=pkDraft.full;
- P.innerHTML=arrSecs().map(i=>{const x=so.sections[i];return `<label class="pkrow"><input type="checkbox" data-pk="${esc(x.id)}"${pkDraft.ids.has(x.id)?' checked':''}><span>${esc(x.name)}</span></label>`}).join('');
- $('#pkGo').disabled=!pkDraft.full&&!pkDraft.ids.size;$('#pkGo').textContent=!pkDraft.full&&!pkDraft.ids.size?'Elige al menos una parte':'Escuchar'}
-function applyPick(){const ids=pkDraft.full?[]:arrSecs().map(i=>song().sections[i].id).filter(id=>pkDraft.ids.has(id));setPick(ids);openPick(false);
- if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(playing)stop();renderNow();renderTabs();renderEditor();start()}
+function openPick(){}
+function renderPick(){const so=song(),full=cur.mode==='song',P=$('#pkParts'),sel=new Set(cur.pick||[]);$('#pkFull').checked=full&&!pkOpen;$('#pickPanel').classList.toggle('open',pkOpen||!full);P.hidden=full&&!pkOpen;
+ P.innerHTML=arrSecs().map(i=>{const x=so.sections[i];return `<label class="pkrow"><input type="checkbox" data-pk="${esc(x.id)}"${sel.has(x.id)?' checked':''}><span>${esc(x.name)}</span></label>`}).join('')}
+let pkOpen=false;
+function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='36';
+const APPV='37';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -380,8 +379,8 @@ function skip(d){const so=song();
  cur.sec=(cur.sec+d+so.sections.length)%so.sections.length;renderTabs();renderEditor()}
 const EDK='laperku-editor';
 function setEd(open){}
-function openAcc(v){const body=$('#accBody');if(cur.acc===v){cur.acc=null;body.hidden=true}else{cur.acc=v;cur.view=v;body.hidden=false;const b=document.querySelector(`.acc[data-acc="${v}"]`);b.after(body)}
- document.querySelectorAll('.acc').forEach(b=>b.setAttribute('aria-expanded',b.dataset.acc===cur.acc));body.dataset.v=cur.view;if(cur.acc){renderTabs();renderEditor()}}
+function openAcc(v){const body=$('#accBody');if(cur.acc===v){cur.acc=null;body.hidden=true}else{cur.acc=v;cur.view=v;body.hidden=false;const b=document.querySelector(`.accd[data-acc="${v}"]`);b.after(body)}
+ document.querySelectorAll('.accd').forEach(b=>b.setAttribute('aria-expanded',b.dataset.acc===cur.acc));body.dataset.v=cur.view;if(cur.acc){renderTabs();renderEditor()}}
 function helpHTML(){const e=canEdit();return cur.view==='score'?`<p>Es la misma música que el gráfico, escrita en pentagrama: una línea por instrumento.</p><ul><li>Cabeza negra = golpe normal o abierto; × = apagado; &gt; encima = fuerte.</li><li>Las barras unen los golpes de un mismo tiempo; el 3 indica tresillo.</li><li>Arriba aparece el nombre de cada parte de lo que estás escuchando.</li>${e?'<li>Para editar: elige una figura en la paleta y toca encima de la línea. «Silencio» borra.</li>':''}</ul>`
  :`<p>Cada fila es un instrumento y cada casilla un trozo de tiempo. Las líneas gruesas separan compases y las finas, tiempos.</p><ul><li>Toca <b>Todos</b> para escuchar todos los instrumentos, o el nombre de uno (o varios) para escuchar solo esos.</li><li>Toca un número de arriba para que empiece a sonar desde ahí.</li><li>Con − y + haces el gráfico más pequeño o más grande.</li>${e?'<li>Para editar: toca una casilla para cambiar el golpe (vacío → normal → fuerte…). En los números de arriba también puedes añadir o borrar columnas.</li>':''}</ul>`}
 function openSheet(){if(!state.songs.length)return;const sh=$('#sheet');if(!sh.hidden)return;sh.hidden=false;document.body.classList.add('sheet-open');renderNow();renderTabs();renderEditor();requestAnimationFrame(()=>sh.classList.add('up'))}
@@ -535,14 +534,12 @@ document.addEventListener('click',e=>{
  if(t.dataset.secall){cur.edSec=null;renderTabs();renderEditor();return}
  if(t.dataset.soloall){solo.clear();applyGains();renderEditor();renderMixer();return}
  if(t.dataset.soloins){const id=t.dataset.soloins;solo.has(id)?solo.delete(id):solo.add(id);if(solo.size===INST.length)solo.clear();applyGains();renderEditor();renderMixer();return}
- if(t.id==='pickBtn'){openPick();return}
- if(t.id==='pkGo'){if(pkDraft)applyPick();return}
  if(t.dataset.acc){openAcc(t.dataset.acc);return}
  if(t.dataset.zoom){const z=Math.max(0,Math.min(3,(cur.zoom||0)+(+t.dataset.zoom)));if(z!==(cur.zoom||0)){cur.zoom=z;renderEditor()}return}
  if(t.id==='closeSheet'){closeSheet();return}
  if(t.dataset.row!==undefined){toggleRow(+t.dataset.row);return}
  if(t.id==='clearSel'){const was=cur.mode;setRows([]);if(playing&&was!=='song'){stop();start()}renderArr();renderNow();linkEd();return}
- if(t.dataset.open!==undefined){const k=+t.dataset.open;if(k!==cur.song){if(playing)stop();cur.song=k;cur.sec=0;speed='normal';customBpm=null}setPick([]);cur.edSec=null;cur.acc=null;$('#accBody').hidden=true;document.querySelectorAll('.acc').forEach(b=>b.setAttribute('aria-expanded','false'));openPick(false);if(editing)setEditing(false);render();go('songs');return}
+ if(t.dataset.open!==undefined){const k=+t.dataset.open;if(k!==cur.song){if(playing)stop();cur.song=k;cur.sec=0;speed='normal';customBpm=null}setPick([]);cur.edSec=null;cur.acc=null;$('#accBody').hidden=true;document.querySelectorAll('.accd').forEach(b=>b.setAttribute('aria-expanded','false'));pkOpen=false;if(editing)setEditing(false);render();renderPick();go('songs');return}
  if(t.dataset.view){cur.view=t.dataset.view;renderTabs();renderEditor();return}
  if(t.dataset.sec!==undefined){const k=+t.dataset.sec;cur.sec=k;if(editing){cur.edSec=k;renderTabs();renderEditor();return}const L=gridList();
   if(L&&L.includes(k)){renderTabs();const c=document.querySelector(`#editorBox .num[data-si="${k}"]`),sc=c&&c.closest('.scroll');if(sc){sc.scrollLeft=Math.max(0,c.offsetLeft-sc.querySelector('.rh').offsetWidth)}document.querySelectorAll('#editorBox .seglab').forEach(x=>x.classList.remove('on'));return}
@@ -594,7 +591,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.ucancel){const u=users[uOpen];uDraft={role:u.role,instrument:u.instrument,display:u.display};renderUsers();return}
  if(t.dataset.ureset!==undefined){const u=users[+t.dataset.ureset];if(!u)return;confirm2(t,async()=>{const {error}=await sb.rpc('admin_reset_password',{uname:u.username});if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message);else{umsg('Listo: la contraseña de '+u.username+' vuelve a ser '+u.username+' y tendrá que cambiarla al entrar');loadUsers()}});return}
  if(t.dataset.uedit!==undefined){const k=+t.dataset.uedit;if(uOpen===k){if(uChanged()){saveUser();return}uOpen=-1;uDraft=null}else{const u=users[k];uOpen=k;uDraft={role:u.role,instrument:u.instrument,display:u.display}}renderUsers();return}
- if(t.id==='meBtn'){renderMe();$('#meNameIn').value=me.display||'';$('#meErr').textContent='';openModal('#meModal',true);return}
+ if(t.id==='meBtn'){renderMe();openModal('#meModal',true);return}
  if(t.id==='helpBtn'){$('#helpBody').innerHTML=helpHTML();openModal('#helpModal',true);return}
  if(t.id==='copyTxt'){openMenu(false);if(state.songs.length)copySong();return}
  if(t.id==='importTxt'){openMenu(false);if(!isAdmin||!state.songs.length)return;$('#impErr').textContent='';$('#impText').value='';openModal('#impModal',true);return}
@@ -614,8 +611,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.matches('[data-uname]')&&uDraft){uDraft.display=t.value.trim();const b=document.querySelector(`[data-uedit="${uOpen}"]`);if(b){const ch=uChanged();b.textContent=ch?'Guardar':'Cerrar';b.classList.toggle('primary',ch)}}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='pkFull'&&pkDraft){pkDraft.full=t.checked;renderPick();return}
- if(t.dataset.pk&&pkDraft){t.checked?pkDraft.ids.add(t.dataset.pk):pkDraft.ids.delete(t.dataset.pk);if(pkDraft.ids.size)pkDraft.full=false;renderPick();return}
+ if(t.id==='pkFull'){if(t.checked){pkOpen=false;applyPick([])}else{pkOpen=true;renderPick()}return}
+ if(t.dataset.pk){const ids=[...document.querySelectorAll('[data-pk]')].filter(x=>x.checked).map(x=>x.dataset.pk);if(ids.length){pkOpen=false;applyPick(ids)}else{pkOpen=true;applyPick([]);}return}
  if(t.id==='recMeter'){rec.meter=t.value;recRenderBack();return}
  if(t.matches('input[type=file][data-key]')&&t.files[0]){loadFile(t.dataset.key,t.files[0]);t.value='';return}
  if(t.id==='songSel'){if(playing)stop();cur.song=+t.value;cur.sec=0;cur.rows=[];cur.mode='song';speed='normal';customBpm=null;render();return}
@@ -650,7 +647,6 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const n=n
  finally{btn.disabled=false;btn.textContent=old}
 });
 $('#pwForm').addEventListener('submit',e=>{e.preventDefault();savePw()});
-$('#meForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#meNameIn').value.trim().slice(0,30);const {error}=await sb.rpc('set_my_name',{new_name:v});if(error){$('#meErr').textContent=/function|schema/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message;return}me.display=v;renderMe();try{const c=readCache();if(c){c.me=me;localStorage.setItem(CK,JSON.stringify(c))}}catch(x){}alertLite('Nombre guardado');closeModals();if(canUsers)loadUsers()});
 $('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!canUsers||!sb)return;if($('#nr').value==='admin'&&me.role!=='admin'){umsg('Solo un admin puede crear admins');return}const n=norm($('#nu').value);
  if(!/^[a-z0-9._ñ-]{3,20}$/.test(n)){umsg('El nombre debe tener de 3 a 20 letras o números, sin espacios');return}
  if(users.some(x=>x.username===n)){umsg('Ese usuario ya existe');return}

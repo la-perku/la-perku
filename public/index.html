@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="La Perku">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -31,7 +32,7 @@
   <button type="button" class="newsong admin-only" id="newSong">+ Nueva canción</button>
 
   <details class="panel admin-only" id="pSounds"><summary><span>Sonidos</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></summary><div class="pbody">
-  <p class="note admin-only">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres de Freesound, como los <a href="https://freesound.org/people/BeppeB/sounds/">golpes de repinique de BeppeB</a>, o buscar <a href="https://freesound.org/search/?q=surdo">surdo</a>, <a href="https://freesound.org/search/?q=caixa+samba">caixa</a> y <a href="https://freesound.org/search/?q=tamborim">tamborim</a>. Usad los que tengan licencia CC0 o CC-BY (en ese caso, citad al autor). Al guardar, los sonidos quedan dentro de la página para todo el grupo.</p>
+  <p class="note admin-only">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres.</p>
   <div class="snd" id="sounds"></div>
   <p class="note" id="credits"></p>
 </div></details>
@@ -72,11 +73,9 @@
   <div class="pbar"><i id="prog"></i></div>
 </section>
 <section class="band v-songs pickbox">
-  <button type="button" class="pickbtn" id="pickBtn" aria-expanded="false" aria-controls="pickPanel"><span class="pk">Escuchar</span><b id="pickLbl">Canción completa</b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
-  <div class="pickpanel" id="pickPanel" hidden>
-    <label class="pkrow pkhead"><input type="checkbox" id="pkFull"><span>Canción completa</span></label>
-    <div class="pkparts" id="pkParts"></div>
-    <button type="button" class="newsong" id="pkGo">Escuchar</button>
+  <div class="pickpanel" id="pickPanel">
+    <label class="pkrow pkhead"><input type="checkbox" id="pkFull" checked><span>Canción completa</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></label>
+    <div class="pkparts" id="pkParts" hidden></div>
   </div>
 </section>
 <section class="band v-songs arr edit-only">
@@ -90,8 +89,8 @@
   <button type="button" class="dangerlink edit-only" id="delSong">Borrar esta canción</button>
 </section>
 <section class="band v-songs views">
-  <button type="button" class="acc" data-acc="grid" aria-expanded="false" aria-controls="accBody"><span>Gráfico</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
-  <button type="button" class="acc" data-acc="score" aria-expanded="false" aria-controls="accBody"><span>Partitura</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  <button type="button" class="accd" data-acc="grid" aria-expanded="false" aria-controls="accBody"><span>Gráfico</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  <button type="button" class="accd" data-acc="score" aria-expanded="false" aria-controls="accBody"><span>Partitura</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
   <div class="accbody" id="accBody" hidden>
     <div class="acctools"><span class="zoom gonly"><button type="button" class="zb" data-zoom="-1" aria-label="Hacer el gráfico más pequeño">−</button><button type="button" class="zb" data-zoom="1" aria-label="Hacer el gráfico más grande">+</button></span><span class="sp"></span><button type="button" class="helpbtn" id="helpBtn" aria-label="Ayuda: cómo leer y editar">?</button></div>
     <div id="edWrap">
@@ -129,7 +128,6 @@
     <div class="mhead"><h2 id="meTitle">Mi perfil</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
     <div class="mecard"><span class="mebig" id="meBig"></span><div><b id="meName"></b><span id="meUser"></span></div></div>
     <dl class="meinfo"><div><dt>Rol</dt><dd id="meRole"></dd></div><div><dt>Instrumento</dt><dd id="meInst"></dd></div></dl>
-    <form id="meForm" class="pwform"><label>Tu nombre (como lo ve el grupo)<input id="meNameIn" type="text" maxlength="30" autocomplete="nickname"></label><p class="imperr" id="meErr" role="alert"></p><button type="submit" class="btn">Guardar nombre</button></form>
     <div class="meacts"><button type="button" class="btn" id="pwBtn">Cambiar contraseña</button><button type="button" class="btn danger" id="logout">Salir de la cuenta</button></div>
     <p class="dver" id="dVer"></p>
   </div>
