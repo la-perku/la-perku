@@ -296,7 +296,7 @@ function preview(id,v){ensureAudio();const d=gainFor(id),on=solo.size?solo.has(i
 /* ---------- transport ---------- */
 let cue=null,colK=-1,colLi=null;
 function cueSi(){if(!cue)return -1;return song().sections.findIndex(x=>x.id===cue.id)}
-function setCue(k,cli){const id=sec().id;cli=cli==null?null:cli;cue=(cue&&cue.id===id&&cue.step===k&&cue.li===cli)?null:{id,step:k,li:cli};if(cue&&playing&&pos){const si=cueSi();let li=cue.li!=null&&pos.list[cue.li]===si?cue.li:pos.list[pos.li]===si?pos.li:pos.list.indexOf(si);if(li>=0){q=[];pos.li=li;pos.step=cue.step;endAt=0;nextT=ctx.currentTime+.05}}renderEditor()}
+function setCue(k,cli){resumeAt=null;const id=sec().id;cli=cli==null?null:cli;cue=(cue&&cue.id===id&&cue.step===k&&cue.li===cli)?null:{id,step:k,li:cli};if(cue&&playing&&pos&&pos.list.join()!==playList().join()){stop();start();renderEditor();return}if(cue&&playing&&pos){const si=cueSi();let li=cue.li!=null&&pos.list[cue.li]===si?cue.li:pos.list[pos.li]===si?pos.li:pos.list.indexOf(si);if(li>=0){q=[];pos.li=li;pos.step=cue.step;endAt=0;nextT=ctx.currentTime+.05;lastStart={key:lsKey(),li,step:cue.step}}}if(cue&&!playing)start();renderEditor()}
 function closeColMenu(){const m=$('#colMenu');if(m)m.hidden=true;colK=-1}
 function openColMenu(el,k){const m=$('#colMenu');colK=k;const on=cue&&cue.id===sec().id&&cue.step===k&&cue.li===colLi;m.querySelector('[data-col="play"]').textContent=on?'Quitar el inicio de aquí':'▶ Reproducir desde aquí';m.querySelector('[data-col="del"]').disabled=sec().steps<=1;m.hidden=false;const r=el.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);m.style.left=x+'px';m.style.top=y+'px'}
 function colOp(k,op){const s=sec();if(op==='del'&&s.steps<=1)return;edit(()=>{INST.forEach(i=>{const a=s.tracks[i.id]||(s.tracks[i.id]=new Array(s.steps).fill(0));if(op==='del')a.splice(k,1);else a.splice(op==='after'?k+1:k,0,0)});s.steps+=op==='del'?-1:1});if(cue&&cue.id===s.id){if(op==='del'&&cue.step===k)cue=null;else if(op==='del'&&cue.step>k)cue.step--;else if(op==='before'&&cue.step>=k)cue.step++;else if(op==='after'&&cue.step>k)cue.step++;if(cue&&cue.step>=s.steps)cue=null}renderTabs();renderEditor();renderArr();setStatus(op==='del'?'Columna borrada':'Columna de silencio añadida')}
@@ -322,7 +322,10 @@ function bpApply(){const x=bpInfo(),ins=INST.find(i=>i.id===bpIns);if(!x||!ins||
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#barPanel'))bpHint()});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#barPanel'))bpHint()});
 function arrSecs(){const so=song(),seen=new Set(),out=[];so.arr.forEach(a=>{const i=so.sections.findIndex(x=>x.id===a.s);if(i>=0&&!seen.has(i)){seen.add(i);out.push(i)}});if(!out.length)so.sections.forEach((x,i)=>out.push(i));return out}
-function rowsList(){const so=song(),out=[];
+function edPlay(){return editing&&cur.edSec!=null&&!!song().sections[cur.edSec]}
+function pkStr(){return (cur.pick||[]).join(',')+(edPlay()?'#'+cur.edSec:'')}
+let lastStart=null;function lsKey(){return cur.song+'|'+cur.mode+'|'+pkStr()}
+function rowsList(){const so=song(),out=[];if(edPlay())return [{si:cur.edSec,row:-1}];
  if(cur.mode!=='song'&&cur.pick&&cur.pick.length){arrSecs().forEach(i=>{if(cur.pick.includes(so.sections[i].id))out.push({si:i,row:-1})});if(out.length)return out}
  so.arr.forEach((a,k)=>{const i=so.sections.findIndex(x=>x.id===a.s);if(i>=0)for(let r=0;r<a.r;r++)out.push({si:i,row:k})});return out}
 function displayList(){if(editing&&cur.edSec!=null&&song().sections[cur.edSec])return [cur.edSec];const l=playList();return l.length?l:[cur.sec]}
@@ -331,18 +334,18 @@ function setPick(ids){cur.pick=ids;cur.mode=ids.length?'sel':'song';cur.edSec=nu
 function selList(){return rowsList().map(x=>x.si)}
 function playList(){return rowsList().map(x=>x.si)}
 let resumeAt=null;
-function pause(){if(playing&&pos)resumeAt={song:cur.song,mode:cur.mode,pick:(cur.pick||[]).join(','),li:pos.li,step:pos.step};stop();if(resumeAt){const t=listTotal(playList()),done=timeAt(resumeAt.li,resumeAt.step);setProg(t?done/t:0,0);libProg(t?done/t:0)}}
+function pause(){if(playing&&pos)resumeAt={song:cur.song,mode:cur.mode,pick:pkStr(),li:pos.li,step:pos.step};stop();if(resumeAt){const t=listTotal(playList()),done=timeAt(resumeAt.li,resumeAt.step);setProg(t?done/t:0,0);libProg(t?done/t:0)}}
 function timeAt(li,step){const so=song(),L=playList();let t=0;for(let i=0;i<li&&i<L.length;i++){const x=so.sections[L[i]];if(x)t+=x.steps*stepSec(x,bpmNow())}const x=so.sections[L[li]];if(x)t+=step*stepSec(x,bpmNow());return t}
 function posAt(frac){const so=song(),L=playList(),tot=listTotal(L);let t=Math.max(0,Math.min(.999,frac))*tot;for(let i=0;i<L.length;i++){const x=so.sections[L[i]];if(!x)continue;const d=x.steps*stepSec(x,bpmNow());if(t<d)return {li:i,step:Math.floor(t/stepSec(x,bpmNow()))};t-=d}return {li:0,step:0}}
-function seekTo(frac){const p=posAt(frac);if(playing&&pos){q=[];pos.li=p.li;pos.step=p.step;endAt=0;nextT=ctx.currentTime+.05}else{resumeAt={song:cur.song,mode:cur.mode,pick:(cur.pick||[]).join(','),li:p.li,step:p.step}}const t=listTotal(playList());setProg(t?timeAt(p.li,p.step)/t:0,0);libProg(t?timeAt(p.li,p.step)/t:0)}
+function seekTo(frac){const p=posAt(frac);if(playing&&pos){q=[];pos.li=p.li;pos.step=p.step;endAt=0;nextT=ctx.currentTime+.05}else{resumeAt={song:cur.song,mode:cur.mode,pick:pkStr(),li:p.li,step:p.step}}const t=listTotal(playList());setProg(t?timeAt(p.li,p.step)/t:0,0);libProg(t?timeAt(p.li,p.step)/t:0)}
 function start(){ensureAudio();const list=playList();if(!list.length){setStatus('Añade secciones a la estructura para tocar la canción completa');return}
- pos={list,li:0,step:0,rows:rowsList().map(x=>x.row)};{const si=cueSi(),li=cue&&cue.li!=null&&list[cue.li]===si?cue.li:list.indexOf(si);if(li>=0&&cue.step<song().sections[si].steps){pos.li=li;pos.step=cue.step}}if(resumeAt&&resumeAt.song===cur.song&&resumeAt.mode===cur.mode&&resumeAt.pick===(cur.pick||[]).join(',')&&list[resumeAt.li]!=null){pos.li=resumeAt.li;pos.step=resumeAt.step}resumeAt=null;endAt=0;nextT=ctx.currentTime+.08;startT=nextT;playing=true;timer=setInterval(tick,25);tick();requestAnimationFrame(draw);setPlay(true)}
+ pos={list,li:0,step:0,rows:rowsList().map(x=>x.row)};{const si=cueSi(),li=cue&&cue.li!=null&&list[cue.li]===si?cue.li:list.indexOf(si);if(li>=0&&cue.step<song().sections[si].steps){pos.li=li;pos.step=cue.step}}if(resumeAt&&resumeAt.song===cur.song&&resumeAt.mode===cur.mode&&resumeAt.pick===pkStr()&&list[resumeAt.li]!=null){pos.li=resumeAt.li;pos.step=resumeAt.step}resumeAt=null;lastStart={key:lsKey(),li:pos.li,step:pos.step};endAt=0;nextT=ctx.currentTime+.08;startT=nextT;playing=true;timer=setInterval(tick,25);tick();requestAnimationFrame(draw);setPlay(true)}
 function stop(){playing=false;clearInterval(timer);q=[];document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll('.tabs .playing,.arow.playing').forEach(e=>e.classList.remove('playing'));setPlay(false);setProg(0,0)}
 function tick(){
  if(!playing)return;const so=song();
  while(!endAt&&nextT<ctx.currentTime+.12){
   const si=pos.list[pos.li],s=so.sections[si];if(!s){stop();return}
-  if(pos.step>=s.steps){pos.step=0;pos.li++;if(pos.li>=pos.list.length){if(cur.mode==='song'){endAt=nextT;break}pos.li=0}continue}
+  if(pos.step>=s.steps){pos.step=0;pos.li++;if(pos.li>=pos.list.length){if(cur.mode==='song'&&!edPlay()){endAt=nextT;break}pos.li=0}continue}
   INST.forEach(i=>{const tr=s.tracks[i.id];const v=tr&&tr[pos.step];if(v)hit(i.id,v,nextT)});
   q.push({t:nextT,si,step:pos.step,li:pos.li});nextT+=stepSec(s,bpmNow());pos.step++;
  }
@@ -366,7 +369,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='55';
+const APPV='56';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -422,7 +425,7 @@ function toggleRow(k){const r=(cur.rows||[]).slice(),i=r.indexOf(k);if(i>=0)r.sp
  renderArr();renderNow();linkEd()}
 function toggleSel(){}
 function skip(d){const so=song();
- if(playing&&pos&&pos.list){let li=pos.li;const curSi=pos.list[li];if(d>0){while(li<pos.list.length&&pos.list[li]===curSi)li++;if(li>=pos.list.length){if(cur.mode==='song'){stop();return}li=0}}else{while(li>0&&pos.list[li-1]===curSi)li--;li=Math.max(0,li-1);const s=pos.list[li];while(li>0&&pos.list[li-1]===s)li--}
+ if(playing&&pos&&pos.list){let li=pos.li;const curSi=pos.list[li];if(d>0){while(li<pos.list.length&&pos.list[li]===curSi)li++;if(li>=pos.list.length){if(cur.mode==='song'&&!edPlay()){stop();return}li=0}}else{while(li>0&&pos.list[li-1]===curSi)li--;li=Math.max(0,li-1);const s=pos.list[li];while(li>0&&pos.list[li-1]===s)li--}
   q=[];pos.li=li;pos.step=0;endAt=0;nextT=ctx.currentTime+.05;cur.sec=pos.list[li];renderTabs();renderEditor();return}
  cur.sec=(cur.sec+d+so.sections.length)%so.sections.length;renderTabs();renderEditor()}
 const EDK='laperku-editor';
@@ -580,7 +583,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.tdel){tool.del=true;renderEditor();return}
  if(t.dataset.tstk){tool.stk=+t.dataset.tstk;tool.del=false;renderEditor();return}
  if(t.id==='play'){playing?pause():start();return}
- if(t.id==='prev'||t.id==='next'){if(state.songs.length)skip(t.id==='next'?1:-1);return}
+ if(t.id==='prev'&&lastStart&&lastStart.key===lsKey()){const L=playList();if(L[lastStart.li]!=null){if(playing&&pos&&pos.list.join()===L.join()){q=[];pos.li=lastStart.li;pos.step=lastStart.step;endAt=0;nextT=ctx.currentTime+.05}else{if(playing)stop();resumeAt={song:cur.song,mode:cur.mode,pick:pkStr(),li:lastStart.li,step:lastStart.step};start()}return}}if(t.id==='prev'||t.id==='next'){if(state.songs.length)skip(t.id==='next'?1:-1);return}
  if(t.dataset.mode){cur.mode=t.dataset.mode;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b===t));renderSel();renderArr();if(playing){stop();start()}linkEd();return}
  if(t.dataset.sel){toggleSel(t.dataset.sel);return}
  if(t.dataset.full){if(cur.mode!=='song'){cur.mode='song';document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.mode==='song'));renderSel();renderArr();if(playing){stop();start()}linkEd()}return}
