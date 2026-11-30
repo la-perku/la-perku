@@ -326,7 +326,7 @@ function edPlay(){return editing&&cur.edSec!=null&&!!song().sections[cur.edSec]}
 function pkStr(){return (cur.pick||[]).join(',')+(edPlay()?'#'+cur.edSec:'')}
 let lastStart=null;function lsKey(){return cur.song+'|'+cur.mode+'|'+pkStr()}
 function rowsList(){const so=song(),out=[];if(edPlay())return [{si:cur.edSec,row:-1}];
- if(cur.mode!=='song'&&cur.pick&&cur.pick.length){arrSecs().forEach(i=>{if(cur.pick.includes(so.sections[i].id))out.push({si:i,row:-1})});if(out.length)return out}
+ if(cur.mode!=='song'&&cur.pick&&cur.pick.length){cur.pick.forEach(id=>{const i=so.sections.findIndex(x=>x.id===id);if(i>=0)out.push({si:i,row:-1})});if(out.length)return out}
  so.arr.forEach((a,k)=>{const i=so.sections.findIndex(x=>x.id===a.s);if(i>=0)for(let r=0;r<a.r;r++)out.push({si:i,row:k})});return out}
 function displayList(){if(editing&&cur.edSec!=null&&song().sections[cur.edSec])return [cur.edSec];const l=playList();return l.length?l:[cur.sec]}
 function setRows(r){cur.rows=[];cur.pick=[];cur.mode='song'}
@@ -364,12 +364,14 @@ function renderSel(){renderNow()}
 let pkDraft=null;
 function openPick(){}
 function renderPick(){const so=song(),full=cur.mode==='song',P=$('#pkParts'),sel=new Set(cur.pick||[]);$('#pkFull').checked=full&&!pkOpen;$('#pickPanel').classList.toggle('open',pkOpen||!full);P.hidden=full&&!pkOpen;
- P.innerHTML=arrSecs().map(i=>{const x=so.sections[i];return `<label class="pkrow"><input type="checkbox" data-pk="${esc(x.id)}"${sel.has(x.id)?' checked':''}><span>${esc(x.name)}</span></label>`}).join('')}
+ const pk=(cur.pick||[]).filter(id=>so.sections.some(x=>x.id===id)),many=pk.length>1,rest=arrSecs().map(i=>so.sections[i]).filter(x=>!sel.has(x.id));
+ const chip=(x,n)=>`<span class="pkitem${n?' sel':''}"><label class="pkrow"><input type="checkbox" data-pk="${esc(x.id)}"${n?' checked':''}>${n&&many?`<b class="pkn">${n}</b>`:''}<span>${esc(x.name)}</span></label>${n&&many?`<button type="button" class="pkmv" data-pkmv="${esc(x.id)}" data-d="-1" aria-label="Mover ${esc(x.name)} antes"${n===1?' disabled':''}>‹</button><button type="button" class="pkmv" data-pkmv="${esc(x.id)}" data-d="1" aria-label="Mover ${esc(x.name)} después"${n===pk.length?' disabled':''}>›</button>`:''}</span>`;
+ P.innerHTML=pk.map((id,k)=>chip(so.sections.find(x=>x.id===id),k+1)).join('')+rest.map(x=>chip(x,0)).join('')+(many?'<p class="pkhint">Suena en este orden. Usa ‹ › para cambiarlo.</p>':'')}
 let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='57';
+const APPV='58';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -675,13 +677,14 @@ document.addEventListener('click',e=>{
  if(t.id==='save'){save();return}
  if(t.id==='discard'){discard();return}
  if(t.dataset.try){const [id,v]=t.dataset.try.split('.');preview(id,+v);return}
+ if(t.dataset.pkmv){const ids=[...(cur.pick||[])],a=ids.indexOf(t.dataset.pkmv),b=a+(+t.dataset.d);if(a<0||b<0||b>=ids.length)return;[ids[a],ids[b]]=[ids[b],ids[a]];applyPick(ids);return}
  if(t.dataset.rm){delete state.samples[t.dataset.rm];delete bufs[t.dataset.rm];samplesDirty=true;dirty();renderSounds();return}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.matches('[data-uname]')&&uDraft){uDraft.display=t.value.trim();const b=document.querySelector(`[data-uedit="${uOpen}"]`);if(b){const ch=uChanged();b.textContent=ch?'Guardar':'Cerrar';b.classList.toggle('primary',ch)}}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='songSoon'){if(!canEdit())return;edit(()=>{if(t.checked)song().soon=true;else delete song().soon});return}
  if(t.id==='pkFull'){if(t.checked){pkOpen=false;applyPick([])}else{pkOpen=true;renderPick()}return}
- if(t.dataset.pk){const ids=[...document.querySelectorAll('[data-pk]')].filter(x=>x.checked).map(x=>x.dataset.pk);if(ids.length){pkOpen=false;applyPick(ids)}else{pkOpen=true;applyPick([]);}return}
+ if(t.dataset.pk){const on=new Set([...document.querySelectorAll('[data-pk]')].filter(x=>x.checked).map(x=>x.dataset.pk)),ids=(cur.pick||[]).filter(id=>on.has(id));on.forEach(id=>{if(!ids.includes(id))ids.push(id)});if(ids.length){pkOpen=false;applyPick(ids)}else{pkOpen=true;applyPick([]);}return}
  if(t.id==='recMeter'){rec.meter=t.value;recRenderBack();return}
  if(t.matches('input[type=file][data-key]')&&t.files[0]){loadFile(t.dataset.key,t.files[0]);t.value='';return}
  if(t.id==='songSel'){if(playing)stop();cur.song=+t.value;cur.sec=0;cur.rows=[];cur.mode='song';speed='normal';customBpm=null;render();return}
