@@ -992,3 +992,10 @@ body.in{padding-top:calc(48px + env(safe-area-inset-top))}
 @media(min-width:960px){.login{align-items:center}}
 .lrem input{min-height:0!important;height:20px!important;width:20px!important;padding:0!important;flex:none}
 body.in .login{display:none!important}
+/* v47 · carga */
+.bootspin{display:none}
+body.booting .bootspin{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#121212}
+body.booting .login,body.booting .tabbar{display:none!important}
+.bootspin span{width:46px;height:46px;border-radius:50%;border:4px solid rgba(248,204,94,.18);border-top-color:var(--yel);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bootspin span{animation-duration:2.4s}}

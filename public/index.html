@@ -14,7 +14,8 @@
 <link rel="preload" href="fonts/Cairo.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body class="booting">
+<div class="bootspin" role="status" aria-label="Cargando"><span></span></div>
 <div id="app">
 <div id="colMenu" class="colmenu" role="menu" hidden><button type="button" role="menuitem" data-col="play">▶ Reproducir desde aquí</button><button type="button" role="menuitem" data-col="before">Añadir silencio antes</button><button type="button" role="menuitem" data-col="after">Añadir silencio después</button><button type="button" role="menuitem" data-col="del" class="danger">Borrar esta columna</button></div>
 <div class="edgecap" aria-hidden="true"></div>
