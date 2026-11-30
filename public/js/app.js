@@ -38,9 +38,10 @@ let sb=null;
 try{if(window.supabase&&CFG.url&&CFG.anonKey&&!/TU[-_]/.test(CFG.url+CFG.anonKey))sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'laperku-auth'}})}catch(e){}
 function setNet(off){$('#net').hidden=!off}
 const VIEWS={lib:'',songs:'cancion',sounds:'sonidos',users:'usuarios',me:'perfil'};
-const TABI={lib:0,songs:0,sounds:1,users:2,me:3};
+const TABI={lib:0,songs:0,sounds:1,users:2,me:3};let songOpen=false;
 function go(v,fromHash){if(!VIEWS.hasOwnProperty(v))v='lib';if(v==='lib')setTimeout(renderLib,0);if(v==='songs'&&!state.songs.length)v='lib';if(v==='sounds'&&!isAdmin)v='lib';if(v==='users'&&!canUsers)v='lib';if(v!=='songs'&&v!=='lib'&&playing)stop();if(v==='songs'&&document.body.dataset.view==='lib'&&playing&&false)stop();closeSheet();
  const prev=document.body.dataset.view||'lib';if(prev!==v){const d=TABI[v]-TABI[prev]||(v==='songs'?1:prev==='songs'&&v==='lib'?-1:0);document.body.classList.remove('slide-l','slide-r');void document.body.offsetWidth;if(d)document.body.classList.add(d>0?'slide-r':'slide-l');clearTimeout(go.t);go.t=setTimeout(()=>document.body.classList.remove('slide-l','slide-r'),320)}
+ if(v==='songs')songOpen=true;else if(v==='lib')songOpen=false;
  document.body.dataset.view=v;document.querySelectorAll('.tab').forEach(b=>{const on=TABI[b.dataset.tab]===TABI[v];b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  if(v==='users')loadUsers();if(v==='me')renderMe();
  if(!fromHash){const h=VIEWS[v];if(('#'+h)!==location.hash&&!(h===''&&!location.hash)){try{history.pushState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){location.hash=h}}}
@@ -345,7 +346,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='51';
+const APPV='52';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -619,7 +620,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.ucancel){const u=users[uOpen];uDraft={role:u.role,instrument:u.instrument,display:u.display};renderUsers();return}
  if(t.dataset.ureset!==undefined){const u=users[+t.dataset.ureset];if(!u)return;confirm2(t,async()=>{const {error}=await sb.rpc('admin_reset_password',{uname:u.username});if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message);else{umsg('Listo: la contraseña de '+u.username+' vuelve a ser '+u.username+' y tendrá que cambiarla al entrar');loadUsers()}});return}
  if(t.dataset.uedit!==undefined){const k=+t.dataset.uedit;if(uOpen===k){if(uChanged()){saveUser();return}uOpen=-1;uDraft=null}else{const u=users[k];uOpen=k;uDraft={role:u.role,instrument:u.instrument,display:u.display}}renderUsers();return}
- if(t.dataset.tab){go(t.dataset.tab);return}
+ if(t.dataset.tab){go(t.dataset.tab==='lib'&&songOpen&&document.body.dataset.view!=='songs'?'songs':t.dataset.tab);return}
  if(t.dataset.iedit){if(!isAdmin)return;const i=INST.find(x=>x.id===t.dataset.iedit);instEdit=instEdit&&instEdit.id===i.id?null:{id:i.id,name:i.name,short:i.short,base:i.base};renderSounds();return}
  if(t.dataset.ibase&&instEdit){instEdit.base=t.dataset.ibase;renderSounds();return}
  if(t.dataset.isave&&instEdit){const n=(document.querySelector('[data-iname]').value||'').trim(),sh=(document.querySelector('[data-ishort]').value||'').trim();if(!n){setStatus('Ponle un nombre al instrumento');return}const i=INST.find(x=>x.id===instEdit.id);i.name=n;i.short=sh||n.slice(0,6);if(i.base!==instEdit.base){const d=BASE.find(b=>b.id===instEdit.base);i.base=d.id;i.color=d.color;i.lvl=d.lvl;i.strokes=d.strokes.map(x=>Object.assign({},x))}instEdit=null;instChanged();return}
@@ -687,7 +688,8 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{local
  finally{btn.disabled=false;btn.textContent=old}
 });
 {let sx=0,sy=0,st=0,ok=false;
- document.addEventListener('touchstart',e=>{const t=e.target;ok=!!(me&&e.touches.length===1&&!t.closest('.scroll,input,textarea,select,.modal:not([hidden]),.tabbar,.pkparts,[type=range]'));if(!ok)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
+ const hscroll=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return true}return false};
+ document.addEventListener('touchstart',e=>{const t=e.target;ok=!!(me&&e.touches.length===1&&!editing&&!t.closest('.scroll,.tabs,.sectools,.pal,input,textarea,select,.modal:not([hidden]),.tabbar,.pkparts,[type=range],.qbar')&&!hscroll(t));if(!ok)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-st>700)return;
   const order=['lib','sounds','users','me'].filter(v=>v==='sounds'?isAdmin:v==='users'?canUsers:true);let v=document.body.dataset.view;if(v==='songs'){if(dx>0){go('lib');return}v='lib'}
   const i=order.indexOf(v),j=i+(dx<0?1:-1);if(i>=0&&j>=0&&j<order.length)go(order[j])},{passive:true});}
