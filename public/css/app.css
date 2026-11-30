@@ -991,3 +991,4 @@ body.in{padding-top:calc(48px + env(safe-area-inset-top))}
 .login .lerr{color:#FF8A80!important;font-size:14px;min-height:1.4em;margin:0;text-align:center}
 @media(min-width:960px){.login{align-items:center}}
 .lrem input{min-height:0!important;height:20px!important;width:20px!important;padding:0!important;flex:none}
+body.in .login{display:none!important}
