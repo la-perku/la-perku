@@ -1059,3 +1059,6 @@ body:not(.is-admin) .sie{display:none}
 .bpbtns{display:flex;gap:10px;justify-content:flex-end}
 .bpbtns button{height:44px;padding:0 20px;border-radius:999px;border:1px solid #555;background:transparent;color:#fff;font:inherit;font-size:15px}
 .bpbtns .bpgo{background:#F8CC5E;border-color:#F8CC5E;color:#262626;font-weight:500}
+
+/* v57 · teclado en la grilla */
+.cell:focus-visible{outline:2px solid #F8CC5E;outline-offset:-2px;z-index:2;position:relative}

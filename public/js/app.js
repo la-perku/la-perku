@@ -145,12 +145,12 @@ function renderTabs(){
 const GL={dot:'<i></i>',acc:'<i>&gt;</i>',mute:'<i>×</i>',hand:'<i>m</i>'};
 let edKey='';
 function renderEditor(){const box=$('#editorBox'),old=box.querySelector('.scroll'),GL0=gridList(),key=cur.song+'|'+(GL0?'L'+GL0.join(','):cur.sec)+'|'+cur.view,x=old&&key===edKey?old.scrollLeft:0;
- const f=document.activeElement&&box.contains(document.activeElement)&&document.activeElement.dataset?{i:document.activeElement.dataset.i,s:document.activeElement.dataset.s}:null;
+ const f=document.activeElement&&box.contains(document.activeElement)&&document.activeElement.dataset?{i:document.activeElement.dataset.i,s:document.activeElement.dataset.s,li:document.activeElement.dataset.li}:null;
  const wy=window.scrollY,bh=box.offsetHeight;box.style.minHeight=bh+'px';
  box.innerHTML=cur.view==='grid'?gridHTML():scoreSVG();edKey=key;const n=box.querySelector('.scroll');if(n&&x)n.scrollLeft=x;
  if(Math.abs(window.scrollY-wy)>1)window.scrollTo(window.scrollX,wy);
  requestAnimationFrame(()=>{box.style.minHeight='';const m=box.querySelector('.scroll');if(m&&x&&Math.abs(m.scrollLeft-x)>1)m.scrollLeft=x;if(Math.abs(window.scrollY-wy)>1)window.scrollTo(window.scrollX,wy)});
- if(f&&f.i!=null){const c=box.querySelector(`[data-i="${f.i}"][data-s="${f.s}"]`);if(c&&c.focus)try{c.focus({preventScroll:true})}catch(e){}}}
+ if(f&&f.i!=null){const c=(f.li!=null&&box.querySelector(`[data-i="${f.i}"][data-s="${f.s}"][data-li="${f.li}"]`))||box.querySelector(`[data-i="${f.i}"][data-s="${f.s}"]`);if(c&&c.focus)try{c.focus({preventScroll:true})}catch(e){}}}
 function gridList(){const l=displayList();return l}
 function cwNow(L){const so=song(),s0=so.sections[L[0]]||sec(),bb=s0.sub*BPB(s0),z=cur.zoom==null?1:cur.zoom;if(z>0)return [0,20,28,38][z];const W=Math.min(($('#accBody')&&$('#accBody').clientWidth)||innerWidth,innerWidth)-4;return Math.max(6,Math.floor((W-66)/(4*bb)))}
 function gridAllHTML(L){const so=song(),segs=L.map((si,li)=>({si,li,s:so.sections[si]})).filter(x=>x.s);const n=segs.reduce((a,x)=>a+x.s.steps,0),cnt={},cw=cwNow(L),tiny=cw<18,multi=segs.length>1;
@@ -369,7 +369,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='56';
+const APPV='57';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -696,10 +696,18 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.querySelector('.modal:not([hidden])')){closeModals();return}
  
  if(e.key==='Escape'&&!$('#addMenu').hidden){$('#addMenu').hidden=true;$('#addToggle').setAttribute('aria-expanded','false');$('#addToggle').focus();return}
+ if(e.key==='Escape'&&!$('#barPanel').hidden){$('#barPanel').hidden=true;return}
+ if(e.key==='Escape'){closeColMenu();closeInsMenu()}
  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(gridKey(e))return;
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();playing?stop():start()}
  if(isAdmin&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
 });
+function gridKey(e){const c=e.target.closest&&e.target.closest('.cell[data-i]');if(!c||e.altKey||e.ctrlKey||e.metaKey)return false;
+ const D={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!D)return false;e.preventDefault();
+ const box=c.closest('.grid'),row=i=>[...box.querySelectorAll(`.cell[data-i="${i}"]`)],cur0=row(c.dataset.i),k=cur0.indexOf(c);
+ let ni=+c.dataset.i,nk=k;if(D[1]){nk=Math.max(0,Math.min(cur0.length-1,k+D[1]*(e.shiftKey?4:1)))}else{ni=Math.max(0,Math.min(INST.length-1,ni+D[0]))}
+ const t=row(ni)[nk];if(t&&t!==c){t.focus({preventScroll:true});t.scrollIntoView({block:'nearest',inline:'nearest'})}return true}
 function umsg(t){$('#umsg').textContent=t}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{localStorage.setItem('laperku-remember',$('#lrem').checked?'1':'0');sessionStorage.setItem('laperku-alive','1')}catch(x){}const n=norm($('#lu').value),raw=$('#lpw').value,first=norm(raw)===n,err=$('#lerr'),btn=e.submitter||$('#loginForm button');
  err.textContent='';if(!n||!raw){err.textContent='Usuario o contraseña incorrectos';return}
