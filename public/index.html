@@ -11,9 +11,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="La Perku">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Cairo.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -25,23 +23,23 @@
 <div id="login" class="login"><form id="loginForm" autocomplete="on"><svg class="mark big" viewBox="0 0 100 100" aria-hidden="true"><use href="#lp-logo"/></svg><h1>La Perku</h1><p>Las canciones de la perku. Entra con tu usuario.</p><label>Usuario<input id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label><label>Contraseña<input id="lpw" name="password" type="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">Entrar</button><p id="lerr" class="lerr" role="alert"></p></form></div>
 <span id="net" class="offline netpill" hidden>sin conexión</span><span id="whoName" hidden></span><span id="meIni" hidden></span>
 <section class="band view v-lib" id="libBox">
-  <div class="libhead"><h2>Canciones</h2></div>
   <div class="liblist" id="libList"></div>
   <button type="button" class="newsong admin-only" id="newSong">+ Nueva canción</button>
 </section>
-<section class="band view v-sounds" id="soundsView"><h2 class="vt">Sonidos</h2>
+<section class="band view v-sounds" id="soundsView">
   <p class="note admin-only">De serie suenan sonidos sintéticos. Podéis sustituir cada golpe por una grabación: lo mejor es grabar vuestros propios instrumentos (un golpe suelto por archivo), o bajar sonidos libres.</p>
   <div class="snd" id="sounds"></div>
   <p class="note" id="credits"></p>
 </section>
-<section class="band view v-users" id="usersView"><h2 class="vt">Usuarios</h2><div id="usersBox">
+<section class="band view v-users" id="usersView"><div id="usersBox">
   <div id="users" class="users"></div>
   <form id="addUser" class="row" autocomplete="off"><input id="nu" type="text" placeholder="Nombre de usuario" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Nombre del nuevo usuario"><select id="nr" aria-label="Rol"><option value="viewer">Músico: escuchar</option><option value="director">Director: canciones y sonidos</option><option value="jefa">Jefa: usuarios</option><option value="admin" class="onlyadmin">Admin: todo</option></select><button class="btn" type="submit">Añadir</button></form>
   <p class="note" id="umsg" role="status"></p>
   <p class="note">La primera vez cada persona entra con su nombre de usuario como contraseña y la app le pide elegir una nueva.</p>
 </div></section>
-<section class="band view v-me" id="meView"><h2 class="vt">Mi perfil</h2><div class="mecard"><span class="mebig" id="meBig"></span><div><b id="meName"></b><span id="meUser"></span></div></div>
+<section class="band view v-me" id="meView"><div class="mecard"><span class="mebig" id="meBig"></span><div><b id="meName"></b><span id="meUser"></span></div></div>
     <dl class="meinfo"><div><dt>Rol</dt><dd id="meRole"></dd></div><div><dt>Instrumento</dt><dd id="meInst"></dd></div></dl>
+    <div class="langbox"><span>Idioma</span><div class="seg2" role="group" aria-label="Idioma"><button type="button" data-lang="ca">Català</button><button type="button" data-lang="es">Castellano</button></div></div>
     <div class="meacts"><button type="button" class="btn" id="pwBtn">Cambiar contraseña</button><button type="button" class="btn danger" id="logout">Salir de la cuenta</button></div>
     <p class="dver" id="dVer"></p></section>
 <section class="band v-songs songs">
@@ -52,6 +50,7 @@
   </div>
   <div class="edbar edit-only">
     <label class="edname">Nombre de la canción<input id="songName" type="text"></label>
+    <label class="soonchk"><input type="checkbox" id="songSoon"><span>Próximamente: solo la ven y abren los directores</span></label>
     <div class="edtxt"><button type="button" class="btn" id="copyTxt">Copiar en texto</button><button type="button" class="btn" id="importTxt">Importar texto</button></div>
   </div>
   <select id="songSel" hidden aria-hidden="true" tabindex="-1"></select>
@@ -59,7 +58,7 @@
 
 <section class="band v-songs pcard player" id="player" aria-label="Reproductor">
   <div class="pin">
-    <div class="nowp"><span id="nowSong" hidden></span><b id="nowSec"></b></div>
+    <div class="nowp" hidden><span id="nowSong" hidden></span><b id="nowSec"></b></div>
     <div class="pctl">
       <button type="button" class="pbtn" id="prev" aria-label="Sección anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button type="button" id="play" aria-label="Tocar"><svg class="ip" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="is" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
@@ -70,15 +69,14 @@
       <button type="button" class="pchip" id="speedBtn" aria-haspopup="dialog" aria-label="Velocidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-8.5 12h2.2A7 7 0 1 1 19 12a7 7 0 0 1-.7 4h2.2A9 9 0 0 0 12 4zm4.2 4.4-5 5.1a1.6 1.6 0 1 0 2.2 2.2l2.8-7.3z"/></svg><span id="speedLbl">Normal</span></button>
       <button type="button" class="pbtn" id="volBtn" aria-haspopup="dialog" aria-label="Volúmenes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
     </div>
-  </div>
-  <div class="pbar"><i id="prog"></i></div>
-</section>
-<section class="band v-songs pickbox">
-  <div class="pickpanel" id="pickPanel">
+    <div class="pickpanel" id="pickPanel">
     <label class="pkrow pkhead"><input type="checkbox" id="pkFull" checked><span>Canción completa</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></label>
     <div class="pkparts" id="pkParts" hidden></div>
   </div>
+  </div>
+  <div class="pbar"><i id="prog"></i></div>
 </section>
+
 <section class="band v-songs arr edit-only">
   <div class="lhead"><h2 id="arrTitle">Estructura</h2><span class="note" id="arrNote">Cómo suena la canción completa: orden y cuántas veces se repite cada parte</span></div>
   <div class="arrlist" id="arr"></div>
@@ -90,10 +88,9 @@
   <button type="button" class="dangerlink edit-only" id="delSong">Borrar esta canción</button>
 </section>
 <section class="band v-songs views">
-  <button type="button" class="accd" data-acc="grid" aria-expanded="false" aria-controls="accBody"><span>Gráfico</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
-  <button type="button" class="accd" data-acc="score" aria-expanded="false" aria-controls="accBody"><span>Partitura</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+  <div class="acchead" data-h="grid"><button type="button" class="accd" data-acc="grid" aria-expanded="false" aria-controls="accBody"><span>Gráfico</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button><span class="acctools"><button type="button" class="zb" data-zoom="-1" aria-label="Más pequeño">−</button><button type="button" class="zb" data-zoom="1" aria-label="Más grande">+</button><button type="button" class="helpbtn" data-help="1" aria-label="Ayuda: cómo leerlo">?</button></span></div>
+  <div class="acchead" data-h="score"><button type="button" class="accd" data-acc="score" aria-expanded="false" aria-controls="accBody"><span>Partitura</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button><span class="acctools"><button type="button" class="helpbtn" data-help="1" aria-label="Ayuda: cómo leerlo">?</button></span></div>
   <div class="accbody" id="accBody" hidden>
-    <div class="acctools"><span class="zoom gonly"><button type="button" class="zb" data-zoom="-1" aria-label="Hacer el gráfico más pequeño">−</button><button type="button" class="zb" data-zoom="1" aria-label="Hacer el gráfico más grande">+</button></span><span class="sp"></span><button type="button" class="helpbtn" id="helpBtn" aria-label="Ayuda: cómo leer y editar">?</button></div>
     <div id="edWrap">
 <div class="tabs" id="secTabs"></div>
   <div class="row sectools">

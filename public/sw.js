@@ -1,10 +1,10 @@
 /* Service worker de La Perku.
    Sube el número de VERSION cada vez que publiques cambios en la app. */
-const VERSION = 'laperku-v38';
+const VERSION = 'laperku-v39';
 const SHELL = [
   './', './index.html', './css/app.css', './js/app.js', './js/config.js',
   './manifest.webmanifest', './icons/logo.svg', './icons/icon-192.png',
-  './icons/icon-512.png', './icons/apple-touch-icon.png'
+  './icons/icon-512.png', './icons/apple-touch-icon.png', './fonts/Cairo.ttf'
 ];
 const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'];
 const WAIT = 3000; // si la red no responde en 3 s (p. ej. bloqueo del fútbol), se usa la copia guardada
