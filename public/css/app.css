@@ -911,3 +911,11 @@ section.player .pkparts.pickpanel{background:none;padding:2px 0 0}
 .gridwrap.tiny .cell.dot i{width:6px;height:6px}
 .gridwrap.tiny .cell.acc i{font-size:0}
 .gridwrap.tiny .cell.mute i{width:7px;height:7px;font-size:0;border-width:1px}
+/* v41 sonidos */
+.si h3::before{display:none!important}
+.si .st{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:10px 0 8px}
+.si .st .lbl{flex:none;display:block;font-size:15px}
+.si .sbtns{display:flex;gap:6px;justify-content:flex-end}
+.si .sbtns button,.si .sbtns label{min-height:32px;padding:0 12px;font-size:13px;border-radius:999px;border:0;background:var(--tone);color:var(--ink);display:inline-flex;align-items:center}
+.si .sz{grid-column:1/-1;text-align:right;font-size:11px;color:var(--muted)}
+#credits{font-size:11px!important;line-height:1.35;opacity:.75;margin-top:14px}

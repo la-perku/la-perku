@@ -246,7 +246,7 @@ function renderMixer(){$('#mixer').innerHTML=INST.map(i=>{const v=Math.round(VOL
 function renderSounds(){
  const cr=Object.values(state.credits||{});$('#credits').textContent=cr.length?'Sonidos de Freesound. '+cr.join(' · '):'';
  $('#sounds').innerHTML=INST.map(ins=>`<div class="si" style="--c:${ins.color}"><h3>${ins.name}</h3>${ins.strokes.map((st,k)=>{const key=ins.id+'.'+(k+1),smp=state.samples[key];
-  return `<div class="st"><span class="lbl">${st.n}<small>${smp?'Grabación · '+Math.round(smp.length*.75/1024)+' KB':'Sintético'}</small></span><button type="button" data-try="${key}">Probar</button><label class="admin-only">Cargar<input type="file" accept="audio/*" data-key="${key}"></label>${smp?`<button type="button" class="admin-only" data-rm="${key}">Quitar</button>`:''}</div>`}).join('')}</div>`).join('');
+  return `<div class="st"><span class="lbl">${st.n}</span><span class="sbtns"><button type="button" data-try="${key}">Probar</button><label class="admin-only">Cargar<input type="file" accept="audio/*" data-key="${key}"></label>${smp?`<button type="button" class="admin-only" data-rm="${key}">Quitar</button>`:''}</span><small class="sz">${smp?'Grabación · '+Math.round(smp.length*.75/1024)+' KB':'Sonido sintético'}</small></div>`}).join('')}</div>`).join('');
 }
 
 /* ---------- audio ---------- */
@@ -329,7 +329,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='40';
+const APPV='41';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
