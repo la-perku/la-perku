@@ -152,11 +152,11 @@ function gridAllHTML(L){const so=song(),segs=L.map((si,li)=>({si,li,s:so.section
  let h=`<div class="scroll gridwrap all${tiny?' tiny':''}" style="--cw:${cw}px"><div class="grid" style="grid-template-columns:var(--hw) repeat(${n},var(--cw))">`;
  if(multi){h+=`<div class="corner"></div>`;segs.forEach((x,j)=>{const a=j>0&&segs[j-1].si===x.si?cnt.a+1:1;cnt.a=a;let tot=a;while(segs[j+tot-a+1]&&segs[j+tot-a+1].si===x.si)tot++;h+=`<div class="seglab" style="grid-column:span ${x.s.steps}"><span>${esc(x.s.name)}${tot>1?' · '+a+'/'+tot:''}</span></div>`})}
  const all=!solo.size;h+=`<button type="button" class="corner allbtn${all?' on':''}" data-soloall="1" aria-pressed="${all}">Todos</button>`;
- segs.forEach(({si,li,s})=>{const b=s.sub,bb=b*BPB(s);for(let k=0;k<s.steps;k++){const bar=k%bb===0,beat=k%b===0,cu=cue&&cue.id===s.id&&cue.step===k&&(cue.li==null||cue.li===li);h+=`<div class="num${bar?' b':''}${k===0&&multi?' s0':''}${cu?' cue':''}" data-cue="${k}" data-si="${si}" data-li="${li}" role="button" tabindex="0" aria-label="${esc(s.name)}, columna ${k+1}">${cu?'▶':bar?(tiny?(k/bb+1):'c'+(k/bb+1)):(beat&&!tiny)?(k%bb)/b+1:''}</div>`}});
+ segs.forEach(({si,li,s})=>{const b=s.sub,bb=b*BPB(s);for(let k=0;k<s.steps;k++){const bar=k%bb===0,beat=k%b===0,cu=cue&&cue.id===s.id&&cue.step===k&&(cue.li==null||cue.li===li);h+=`<div class="num${bar?' b':''}${k===0&&multi&&li>0?' s0':''}${cu?' cue':''}" data-cue="${k}" data-si="${si}" data-li="${li}" role="button" tabindex="0" aria-label="${esc(s.name)}, columna ${k+1}">${cu?'▶':bar?(tiny?(k/bb+1):'c'+(k/bb+1)):(beat&&!tiny)?(k%bb)/b+1:''}</div>`}});
  INST.forEach((ins,i)=>{const on=all||solo.has(ins.id),mine=me&&me.instrument===ins.id,col=mine?'var(--red)':'var(--dotc)',alt=i%2?' alt':'';
   h+=`<button type="button" class="rh${on?'':' off'}${alt}${mine?' mine':''}" style="--c:${col}" data-soloins="${ins.id}" aria-pressed="${!all&&solo.has(ins.id)}" aria-label="${ins.name}: ${!all&&solo.has(ins.id)?'quitar de los que suenan':'escuchar solo este'}"><span class="nm">${ins.short}</span></button>`;
   segs.forEach(({si,li,s})=>{const b=s.sub,bb=b*BPB(s),tr=s.tracks[ins.id]||[];for(let k=0;k<s.steps;k++){const v=tr[k],st=v?ins.strokes[v-1]:null;
-   h+=`<button type="button" class="cell${st?' '+st.l:''}${k%b===0?' bt':''}${k%bb===0?' bar':''}${k===0&&multi?' s0':''}${on?'':' off'}${alt}" style="--c:${col}" data-i="${i}" data-s="${k}" data-si="${si}" data-li="${li}" aria-label="${esc(s.name)}, ${ins.name} paso ${k+1}: ${st?st.n:'vacío'}">${st?GL[st.l]:''}</button>`}});
+   h+=`<button type="button" class="cell${st?' '+st.l:''}${k%b===0?' bt':''}${k%bb===0?' bar':''}${k===0&&multi&&li>0?' s0':''}${on?'':' off'}${alt}" style="--c:${col}" data-i="${i}" data-s="${k}" data-si="${si}" data-li="${li}" aria-label="${esc(s.name)}, ${ins.name} paso ${k+1}: ${st?st.n:'vacío'}">${st?GL[st.l]:''}</button>`}});
  });
  return h+'</div></div>';
 }
@@ -329,7 +329,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='39';
+const APPV='40';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -392,7 +392,7 @@ const EDK='laperku-editor';
 function setEd(open){}
 function openAcc(v){const body=$('#accBody');if(cur.acc===v){cur.acc=null;body.hidden=true}else{cur.acc=v;cur.view=v;body.hidden=false;const b=document.querySelector(`.acchead[data-h="${v}"]`);b.after(body)}
  document.querySelectorAll('.acchead').forEach(h=>h.classList.toggle('open',h.dataset.h===cur.acc));
- document.querySelectorAll('.accd').forEach(b=>b.setAttribute('aria-expanded',b.dataset.acc===cur.acc));body.dataset.v=cur.view;if(cur.acc){renderTabs();renderEditor()}}
+ document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-expanded',b.dataset.acc===cur.acc));body.dataset.v=cur.view;if(cur.acc){renderTabs();renderEditor()}}
 function helpHTML(){const e=canEdit();return cur.view==='score'?`<p>Es la misma música que el gráfico, escrita en pentagrama: una línea por instrumento.</p><ul><li>Cabeza negra = golpe normal o abierto; × = apagado; &gt; encima = fuerte.</li><li>Las barras unen los golpes de un mismo tiempo; el 3 indica tresillo.</li><li>Arriba aparece el nombre de cada parte de lo que estás escuchando.</li>${e?'<li>Para editar: elige una figura en la paleta y toca encima de la línea. «Silencio» borra.</li>':''}</ul>`
  :`<p>Cada fila es un instrumento y cada casilla un trozo de tiempo. Las líneas gruesas separan compases y las finas, tiempos.</p><ul><li>Toca <b>Todos</b> para escuchar todos los instrumentos, o el nombre de uno (o varios) para escuchar solo esos.</li><li>Toca un número de arriba para que empiece a sonar desde ahí.</li><li>Con − y + haces el gráfico más pequeño o más grande.</li>${e?'<li>Para editar: toca una casilla para cambiar el golpe (vacío → normal → fuerte…). En los números de arriba también puedes añadir o borrar columnas.</li>':''}</ul>`}
 function openSheet(){if(!state.songs.length)return;const sh=$('#sheet');if(!sh.hidden)return;sh.hidden=false;document.body.classList.add('sheet-open');renderNow();renderTabs();renderEditor();requestAnimationFrame(()=>sh.classList.add('up'))}
@@ -551,7 +551,7 @@ document.addEventListener('click',e=>{
  if(t.id==='closeSheet'){closeSheet();return}
  if(t.dataset.row!==undefined){toggleRow(+t.dataset.row);return}
  if(t.id==='clearSel'){const was=cur.mode;setRows([]);if(playing&&was!=='song'){stop();start()}renderArr();renderNow();linkEd();return}
- if(t.dataset.open!==undefined){const k=+t.dataset.open;if(state.songs[k]&&state.songs[k].soon&&!isAdmin)return;if(k!==cur.song){if(playing)stop();cur.song=k;cur.sec=0;speed='normal';customBpm=null}setPick([]);cur.edSec=null;cur.acc=null;$('#accBody').hidden=true;document.querySelectorAll('.accd').forEach(b=>b.setAttribute('aria-expanded','false'));pkOpen=false;if(editing)setEditing(false);render();renderPick();go('songs');return}
+ if(t.dataset.open!==undefined){const k=+t.dataset.open;if(state.songs[k]&&state.songs[k].soon&&!isAdmin)return;if(k!==cur.song){if(playing)stop();cur.song=k;cur.sec=0;speed='normal';customBpm=null}setPick([]);cur.edSec=null;cur.acc=null;$('#accBody').hidden=true;document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-expanded','false'));pkOpen=false;if(editing)setEditing(false);render();renderPick();go('songs');return}
  if(t.dataset.view){cur.view=t.dataset.view;renderTabs();renderEditor();return}
  if(t.dataset.sec!==undefined){const k=+t.dataset.sec;cur.sec=k;if(editing){cur.edSec=k;renderTabs();renderEditor();return}const L=gridList();
   if(L&&L.includes(k)){renderTabs();const c=document.querySelector(`#editorBox .num[data-si="${k}"]`),sc=c&&c.closest('.scroll');if(sc){sc.scrollLeft=Math.max(0,c.offsetLeft-sc.querySelector('.rh').offsetWidth)}document.querySelectorAll('#editorBox .seglab').forEach(x=>x.classList.remove('on'));return}

@@ -885,3 +885,29 @@ section.player .pkrow input:checked::after{width:8px;height:4px;border-width:2px
 section.player .pkparts[hidden]{display:none}
 .langbox .seg2 button.on{background:var(--ink);color:#fff}
 .langbox .seg2 button{color:var(--ink)}
+
+/* v40 */
+section.player .pextra{flex-wrap:nowrap}
+section.player .pkchip{flex:1;min-width:0;min-height:34px;height:34px;padding:0 6px 0 10px;border-radius:999px;background:#2C2C2C;font-size:13px;gap:8px;border:0}
+section.player .pkchip span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+section.player .pkchip input{width:16px;height:16px}
+section.player .pkchip .chev{width:20px;height:20px;padding:0;transition:transform .15s}
+section.player .pkchip.open .chev{transform:rotate(180deg)}
+section.player .pkparts.pickpanel{background:none;padding:2px 0 0}
+.acchead .accd{padding-right:0}
+.accx{width:40px;height:40px;border:0;border-radius:50%;background:none;display:grid;place-items:center;padding:0;flex:none}
+.accx .chev{width:26px;height:26px;fill:var(--muted);transition:transform .15s}
+.accx[aria-expanded=true] .chev{transform:rotate(180deg);fill:var(--ink)}
+.acchead{padding-right:6px}
+/* sin línea roja junto a "Todos"; separador neutro entre partes */
+.gridwrap.all .s0,.gridwrap .num.s0,.gridwrap .cell.s0{border-left:1.5px solid #9C9C94!important}
+.gridwrap .allbtn,.gridwrap .corner{border:0!important;box-shadow:none}
+.seglab{border-left:0}.seglab+.seglab{border-left:1.5px solid #9C9C94}
+/* golpes como antes: punto, fuerte relleno con >, apagado con × */
+.gridwrap .cell.dot i{width:12px;height:12px;border-radius:50%;background:var(--c);border:0}
+.gridwrap .cell.acc.acc{background:var(--c)!important}
+.gridwrap .cell.acc i{width:auto;height:auto;background:none;border:0;color:#fff;font-size:17px;line-height:1}
+.gridwrap .cell.mute i{width:14px;height:14px;border:1.5px solid var(--c);border-radius:3px;background:none;color:var(--c);font-size:11px;line-height:1}
+.gridwrap.tiny .cell.dot i{width:6px;height:6px}
+.gridwrap.tiny .cell.acc i{font-size:0}
+.gridwrap.tiny .cell.mute i{width:7px;height:7px;font-size:0;border-width:1px}
