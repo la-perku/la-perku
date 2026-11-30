@@ -1009,3 +1009,10 @@ body.booting .login,body.booting .tabbar{display:none!important}
  .v-users .note,.v-users #umsg{display:block;width:100%;max-width:760px;margin-left:auto!important;margin-right:auto!important;text-align:center}
 }
 @supports not selector(::-webkit-scrollbar){@media(min-width:960px){.scroll{scrollbar-width:auto}}}
+/* v49 · barra de pestañas pegada abajo en el móvil */
+@media(max-width:959px){
+ .tabbar{left:0;right:0;bottom:0;border-radius:26px 26px 0 0;height:calc(68px + env(safe-area-inset-bottom));padding:0 14px env(safe-area-inset-bottom)}
+ body.in{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .savefoot{bottom:calc(80px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+}
