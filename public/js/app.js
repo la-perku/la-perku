@@ -301,6 +301,26 @@ function closeColMenu(){const m=$('#colMenu');if(m)m.hidden=true;colK=-1}
 function openColMenu(el,k){const m=$('#colMenu');colK=k;const on=cue&&cue.id===sec().id&&cue.step===k&&cue.li===colLi;m.querySelector('[data-col="play"]').textContent=on?'Quitar el inicio de aquí':'▶ Reproducir desde aquí';m.querySelector('[data-col="del"]').disabled=sec().steps<=1;m.hidden=false;const r=el.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);m.style.left=x+'px';m.style.top=y+'px'}
 function colOp(k,op){const s=sec();if(op==='del'&&s.steps<=1)return;edit(()=>{INST.forEach(i=>{const a=s.tracks[i.id]||(s.tracks[i.id]=new Array(s.steps).fill(0));if(op==='del')a.splice(k,1);else a.splice(op==='after'?k+1:k,0,0)});s.steps+=op==='del'?-1:1});if(cue&&cue.id===s.id){if(op==='del'&&cue.step===k)cue=null;else if(op==='del'&&cue.step>k)cue.step--;else if(op==='before'&&cue.step>=k)cue.step++;else if(op==='after'&&cue.step>k)cue.step++;if(cue&&cue.step>=s.steps)cue=null}renderTabs();renderEditor();renderArr();setStatus(op==='del'?'Columna borrada':'Columna de silencio añadida')}
 let startT=0,playing=false,timer=null,nextT=0,pos=null,q=[],endAt=0;
+let imId=null;
+function closeInsMenu(){const m=$('#insMenu');if(m)m.hidden=true}
+function openInsMenu(el,id){imId=id;const m=$('#insMenu'),on=solo.size&&solo.has(id);m.querySelector('[data-im="solo"]').textContent=on?'Quitar de los que suenan':'Escuchar solo este';m.hidden=false;const r=el.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;let x=Math.min(Math.max(8,r.right+6),innerWidth-w-8),y=r.top;if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);m.style.left=x+'px';m.style.top=y+'px'}
+let bpIns=null;
+function bpSecObj(){return song().sections[+$('#bpSec').value]}
+function bpInfo(){const s=bpSecObj();if(!s)return null;const bb=s.sub*BPB(s),nb=Math.ceil(s.steps/bb),num=(id,d)=>{const v=parseInt($(id).value,10);return Number.isFinite(v)?v:d};
+ let A=Math.min(Math.max(1,num('#bpA',1)),nb),B=Math.min(Math.max(A,num('#bpB',A)),nb),C=Math.min(Math.max(1,num('#bpC',B+1)),nb),len=B-A+1,N=Math.max(1,num('#bpN',1));
+ if($('#bpEnd').checked)N=Math.max(1,Math.ceil((nb-C+1)/len));const last=C-1+N*len;return {s,bb,nb,A,B,C,N,len,last}}
+function bpHint(){const x=bpInfo(),ins=INST.find(i=>i.id===bpIns);if(!x||!ins)return;$('#bpN').disabled=$('#bpEnd').checked;if($('#bpEnd').checked)$('#bpN').value=x.N;
+ const to=Math.min(x.last,x.nb);let t=x.C>x.nb?'':`Se escribirá ${x.len>1?'del compás '+x.A+' al '+x.B:'el compás '+x.A} en los compases ${x.C}${to>x.C?' a '+to:''} de ${ins.name}, reemplazando lo que haya.`;
+ if(x.last>x.nb)t+=` La sección termina en el compás ${x.nb}: lo que no quepa se queda fuera.`;$('#bpHint').textContent=t}
+function openBarPanel(id){const ins=INST.find(i=>i.id===id);if(!ins)return;bpIns=id;const so=song(),L=displayList(),si=cur.edSec!=null?cur.edSec:(L.includes(cur.sec)?cur.sec:L[0]);
+ $('#bpT').textContent='Copiar y pegar compases · '+ins.name;$('#bpSec').innerHTML=so.sections.map((s,k)=>`<option value="${k}"${k===si?' selected':''}>${esc(s.name)}</option>`).join('');$('#bpSecW').hidden=so.sections.length<2;
+ $('#bpA').value=1;$('#bpB').value=1;$('#bpC').value=2;$('#bpN').value=1;$('#bpEnd').checked=false;$('#barPanel').hidden=false;bpHint()}
+function bpApply(){const x=bpInfo(),ins=INST.find(i=>i.id===bpIns);if(!x||!ins||!canEdit())return;const {s,bb}=x;
+ edit(()=>{const tr=s.tracks[ins.id]||(s.tracks[ins.id]=new Array(s.steps).fill(0)),src=[];for(let j=0;j<x.len*bb;j++)src.push(tr[(x.A-1)*bb+j]||0);
+  for(let r=0;r<x.N;r++)for(let j=0;j<src.length;j++){const k=(x.C-1)*bb+r*src.length+j;if(k<s.steps)tr[k]=src[j]}});
+ $('#barPanel').hidden=true;renderEditor();setStatus('Compases pegados en '+ins.name)}
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#barPanel'))bpHint()});
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#barPanel'))bpHint()});
 function arrSecs(){const so=song(),seen=new Set(),out=[];so.arr.forEach(a=>{const i=so.sections.findIndex(x=>x.id===a.s);if(i>=0&&!seen.has(i)){seen.add(i);out.push(i)}});if(!out.length)so.sections.forEach((x,i)=>out.push(i));return out}
 function rowsList(){const so=song(),out=[];
  if(cur.mode!=='song'&&cur.pick&&cur.pick.length){arrSecs().forEach(i=>{if(cur.pick.includes(so.sections[i].id))out.push({si:i,row:-1})});if(out.length)return out}
@@ -346,7 +366,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='53';
+const APPV='54';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -541,7 +561,11 @@ function emptySec(name){return {id:uid(),name,steps:48,sub:3,bpb:4,tracks:pat({}
 document.addEventListener('click',e=>{
  if(!$('#addMenu').hidden&&!e.target.closest('#arrAdd')){$('#addMenu').hidden=true;$('#addToggle').setAttribute('aria-expanded','false')}
  {const cb=e.target.closest('[data-col]');if(cb){const k=colK,op=cb.dataset.col;closeColMenu();if(k<0)return;if(op==='play')setCue(k,colLi);else if(canEdit())colOp(k,op);return}
-  if(!e.target.closest('#colMenu'))closeColMenu();
+  if(!e.target.closest('#colMenu'))closeColMenu();}
+ {const im=e.target.closest('[data-im]');if(im){const id=imId;closeInsMenu();if(im.dataset.im==='solo'){solo.has(id)?solo.delete(id):solo.add(id);if(solo.size===INST.length)solo.clear();applyGains();renderEditor();renderMixer()}else openBarPanel(id);return}
+  if(!e.target.closest('#insMenu'))closeInsMenu();
+  if(e.target.closest('[data-bpclose]')||e.target.id==='barPanel'){$('#barPanel').hidden=true;return}
+  if(e.target.closest('#bpGo')){bpApply();return}
   const cq=e.target.closest('[data-cue]');if(cq){const k=+cq.dataset.cue;colLi=cq.dataset.li!=null?+cq.dataset.li:null;if(cq.dataset.si!=null&&+cq.dataset.si!==cur.sec){cur.sec=+cq.dataset.si;renderTabs()}if(canEdit())openColMenu(cq,k);else setCue(k,colLi);return}}
  if(e.target.closest('.qbar'))return;const t=e.target.closest('button,[data-i],label,[data-close],[data-mclose],[data-open],[data-newlocked]');if(!t)return;
  if(t.dataset.dur){if(!canEdit())return;const sc=sec(),bp=BPB(sc),bt=sc.steps/sc.sub;setDur(bt+(+t.dataset.d)*(t.dataset.dur==='bar'?bp:1));return}
@@ -562,6 +586,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.full){if(cur.mode!=='song'){cur.mode='song';document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.mode==='song'));renderSel();renderArr();if(playing){stop();start()}linkEd()}return}
  if(t.dataset.secall){cur.edSec=null;renderTabs();renderEditor();return}
  if(t.dataset.soloall){solo.clear();applyGains();renderEditor();renderMixer();return}
+ if(t.dataset.soloins&&canEdit()&&!t.closest('#insMenu')){openInsMenu(t,t.dataset.soloins);return}
  if(t.dataset.soloins){const id=t.dataset.soloins;solo.has(id)?solo.delete(id):solo.add(id);if(solo.size===INST.length)solo.clear();applyGains();renderEditor();renderMixer();return}
  if(t.dataset.acc){openAcc(t.dataset.acc);return}
  if(t.dataset.zoom){const z0=cur.zoom==null?1:cur.zoom,z=Math.max(0,Math.min(3,z0+(+t.dataset.zoom)));if(z!==z0){cur.zoom=z;if(!cur.acc||cur.view!=='grid')openAcc('grid');else renderEditor()}return}

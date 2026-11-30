@@ -1043,3 +1043,19 @@ body:not(.is-admin) .sie{display:none}
  .band{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
 @media(min-width:720px) and (max-width:959px){.band{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}section.player{margin-left:max(24px,env(safe-area-inset-left));margin-right:max(24px,env(safe-area-inset-right))}}
 @media(min-width:720px){.liblist,.v-sounds .snd,.v-lib>*,.v-sounds>*{max-width:none!important}.liblist{grid-template-columns:repeat(3,minmax(0,1fr))}.v-sounds .snd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v54 · copiar y pegar compases */
+.barpanel{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.barpanel[hidden]{display:none}
+.bpcard{width:min(460px,100%);background:#262626;color:#fff;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+@media(min-width:720px){.barpanel{align-items:center}.bpcard{border-radius:22px}}
+.bpt{margin:0;font-size:17px;font-weight:500}
+.bprow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bpf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#D8D9D3}
+.bpf[hidden]{display:none}
+.bpf input,.bpf select{height:44px;border-radius:12px;border:1px solid #444;background:#1a1a1a;color:#fff;padding:0 12px;font:inherit;font-size:16px}
+.bpf input:disabled{opacity:.45}
+.bphint{margin:0;font-size:13px;color:#D8D9D3;min-height:2.6em}
+.bpbtns{display:flex;gap:10px;justify-content:flex-end}
+.bpbtns button{height:44px;padding:0 20px;border-radius:999px;border:1px solid #555;background:transparent;color:#fff;font:inherit;font-size:15px}
+.bpbtns .bpgo{background:#F8CC5E;border-color:#F8CC5E;color:#262626;font-weight:500}
