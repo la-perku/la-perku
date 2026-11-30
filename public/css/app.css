@@ -968,3 +968,26 @@ body.in{padding-top:calc(48px + env(safe-area-inset-top))}
  .v-me>*{width:min(560px,100%)!important;margin-left:auto!important;margin-right:auto!important}
  .v-me .mecard{margin-bottom:12px!important}
 }
+/* v45 · login */
+.login{display:flex!important;align-items:flex-end;justify-content:center;min-height:100dvh;padding:calc(24px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));border:0!important;color:var(--fg);
+ background:radial-gradient(120% 60% at 0% 0%,rgba(248,204,94,.22),transparent 55%),radial-gradient(90% 50% at 100% 100%,rgba(233,87,78,.12),transparent 60%),#121212!important}
+.login form{width:min(420px,100%);display:grid;gap:14px;text-align:left}
+.login .lhead{margin-bottom:18px}
+.login h1{font-size:32px;line-height:1.1;font-weight:500!important;letter-spacing:-.01em;color:var(--fg);margin:0 0 8px}
+.login .lhead p{margin:0;color:var(--fgm);font-size:15px;opacity:1}
+.lfield{display:flex!important;align-items:center;gap:12px;background:#1F1F1F;border-radius:999px;padding:0 22px;min-height:58px}
+.lfield svg{width:22px;height:22px;fill:var(--yel);flex:none}
+.lfield .stars{color:var(--yel);font-size:18px;letter-spacing:1px;width:22px;flex:none;text-align:center;border-bottom:2px solid var(--yel);line-height:.9;padding-bottom:2px}
+.lfield input{flex:1;min-width:0;background:none!important;border:0!important;color:var(--fg)!important;font-size:16px;min-height:56px;padding:0!important;outline:none}
+.lfield input::placeholder{color:#8B8B85}
+.lfield:focus-within{box-shadow:0 0 0 2px var(--yel)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lrem{display:flex!important;align-items:center;gap:10px;font-size:14px;color:var(--fg);margin:4px 4px 6px}
+.lrem input{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1.5px solid var(--fgm);border-radius:6px;display:grid;place-items:center;margin:0;background:none}
+.lrem input:checked{background:var(--yel);border-color:var(--yel)}
+.lrem input:checked::after{content:'';width:9px;height:5px;border:2px solid var(--ink);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.lgo{min-height:58px;border:0;border-radius:999px;background:var(--yel);color:var(--ink);font-size:17px;cursor:pointer}
+.lgo:hover{filter:brightness(1.05)}.lgo:disabled{opacity:.6}
+.login .lerr{color:#FF8A80!important;font-size:14px;min-height:1.4em;margin:0;text-align:center}
+@media(min-width:960px){.login{align-items:center}}
+.lrem input{min-height:0!important;height:20px!important;width:20px!important;padding:0!important;flex:none}

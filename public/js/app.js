@@ -96,7 +96,7 @@ async function saveUser(){const u=users[uOpen];if(!u||!uDraft)return;
  const {error}=await sb.rpc('admin_update_user',{uname:u.username,new_role:uDraft.role,new_instrument:uDraft.instrument||'',new_name:uDraft.display||''});
  if(error){umsg(/function|schema|column/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message);return false}
  umsg('Cambios de '+(uDraft.display||u.username)+' guardados');if(me&&u.username===me.name){me.role=uDraft.role;me.instrument=uDraft.instrument;me.display=uDraft.display;enter()}uOpen=-1;uDraft=null;loadUsers();return true}
-async function boot(){
+async function boot(){try{if(localStorage.getItem('laperku-remember')==='0'&&!sessionStorage.getItem('laperku-alive')){localStorage.removeItem('laperku-auth');localStorage.removeItem(CK)}sessionStorage.setItem('laperku-alive','1')}catch(e){}
  if(!sb){if(offlineEnter())return;$('#lerr').textContent=window.supabase?'Falta configurar Supabase en js/config.js':'Sin conexión con el servidor. Prueba en un rato.';return}
  let sess=null;try{sess=(await tmo(sb.auth.getSession(),5000)).data.session}catch(e){if(offlineEnter())return}
  if(sess&&sess.user){try{if(await startSession(sess.user))return}catch(e){}}
@@ -335,7 +335,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='44';
+const APPV='45';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -654,7 +654,7 @@ document.addEventListener('keydown',e=>{
  if(isAdmin&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
 });
 function umsg(t){$('#umsg').textContent=t}
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const n=norm($('#lu').value),raw=$('#lpw').value,first=norm(raw)===n,err=$('#lerr'),btn=e.submitter||$('#loginForm button');
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{localStorage.setItem('laperku-remember',$('#lrem').checked?'1':'0');sessionStorage.setItem('laperku-alive','1')}catch(x){}const n=norm($('#lu').value),raw=$('#lpw').value,first=norm(raw)===n,err=$('#lerr'),btn=e.submitter||$('#loginForm button');
  err.textContent='';if(!n||!raw){err.textContent='Usuario o contraseña incorrectos';return}
  if(!sb){err.textContent='Falta configurar Supabase en js/config.js';return}
  btn.disabled=true;const old=btn.textContent;btn.textContent='Entrando…';
