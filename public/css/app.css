@@ -1079,3 +1079,4 @@ body:not(.is-admin) .sie{display:none}
 .mx input[type=range]::-moz-range-progress{background:transparent}
 .mx input[type=range]::-webkit-slider-thumb{background:#111;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .mx input[type=range]::-moz-range-thumb{background:#111;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.addplus svg{display:block}
