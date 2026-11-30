@@ -1037,3 +1037,9 @@ body:not(.is-admin) .sie{display:none}
 .btn.danger{background:#FCE9E6!important;color:var(--red)!important}
 .tabs{scrollbar-width:none;-ms-overflow-style:none}.tabs::-webkit-scrollbar{display:none}
 .v-songs.views,.v-songs.arr{background:transparent}
+/* v53 · móvil en horizontal */
+@media(max-width:959px){.tabbar{transform:none!important;width:auto!important;left:0!important;right:0!important;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}}
+@media(max-width:959px) and (orientation:landscape){.tabbar{height:calc(56px + env(safe-area-inset-bottom))}.tab{height:42px}body.in{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .band{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+@media(min-width:720px) and (max-width:959px){.band{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}section.player{margin-left:max(24px,env(safe-area-inset-left));margin-right:max(24px,env(safe-area-inset-right))}}
+@media(min-width:720px){.liblist,.v-sounds .snd,.v-lib>*,.v-sounds>*{max-width:none!important}.liblist{grid-template-columns:repeat(3,minmax(0,1fr))}.v-sounds .snd{grid-template-columns:repeat(2,minmax(0,1fr))}}
