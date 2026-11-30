@@ -222,14 +222,14 @@ function renderArr(){
  markRow();
 }
 function markRow(){const r=playing&&pos&&pos.rows?pos.rows[pos.li]:-1;document.querySelectorAll('#arr .arow').forEach(x=>x.classList.toggle('playing',+x.dataset.rowI===r))}
-const LOCKED=['Bisbal','Mascletà'],CARDC=['c-lime','c-yel','c-red','c-gry'];
+const LOCKED=['Bisbal','Mascletà','Cáscaras'],CARDC=['c-lime','c-yel','c-red','c-gry'];
 const IC_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',IC_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>',IC_GO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 5.3 8 6.6l5.4 5.4L8 17.4l1.3 1.3 6.7-6.7z"/></svg>',IC_LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5.5v12h13V10H17V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9z"/></svg>';
 function songLen(so){let t=0;const by=Object.fromEntries(so.sections.map(x=>[x.id,x]));so.arr.forEach(a=>{const x=by[a.s];if(x)t+=x.steps*a.r*stepSec(x,so.bpm)});return t}
 function renderLib(){const L=$('#libList');if(!L)return;let ci=0;
  const cards=state.songs.map((so,k)=>{const t=songLen(so),lock=!!so.soon,on=k===cur.song&&playing;
   if(lock&&!isAdmin)return `<div class="scard locked"><div class="sc-top"><b class="sc-name">${esc(so.name)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente</p></div>`;
   const c=lock?'locked':CARDC[ci++%CARDC.length];
-  return `<div class="scard ${c}" data-open="${k}" role="link" tabindex="0" aria-label="Abrir ${esc(so.name)}"><div class="sc-top"><b class="sc-name">${esc(so.name)}</b><span class="sc-go">${lock?IC_LOCK:IC_GO}</span></div><p class="sc-meta">${lock?'Próximamente · solo directores':so.bpm+' bpm<span class="dot"></span>'+fmt(t)}</p>${lock?'':`<div class="sc-strip"><button type="button" class="qplay${on?' on':''}" data-qplay="${k}" aria-label="${on?'Parar':'Escuchar'} ${esc(so.name)}">${on?IC_PAUSE:IC_PLAY}</button><span class="qbar"><i style="width:0%"></i></span><span class="qtime">${fmt(t)}</span></div>`}</div>`}).join('');
+  return `<div class="scard ${c}" data-open="${k}" role="link" tabindex="0" aria-label="Abrir ${esc(so.name)}"><div class="sc-top"><b class="sc-name">${esc(so.name)}</b><span class="sc-go">${lock?IC_LOCK:IC_GO}</span></div><p class="sc-meta">${lock?'Próximamente · solo directores':so.bpm+' bpm<span class="dot"></span>'+fmt(t)}</p>${lock?'':`<div class="sc-strip"><button type="button" class="qplay${on?' on':''}" data-qplay="${k}" aria-label="${on?'Parar':'Escuchar'} ${esc(so.name)}">${on?IC_PAUSE:IC_PLAY}</button><span class="qbar" data-k="${k}" role="slider" aria-label="Posición en ${esc(so.name)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${resumeAt&&resumeAt.song===k&&listTotal(playList())?Math.round(timeAt(resumeAt.li,resumeAt.step)/listTotal(playList())*100):0}%"></i></span><span class="qtime">${fmt(t)}</span></div>`}</div>`}).join('');
  const have=new Set(state.songs.map(x=>x.name.trim().toLowerCase()));
  const ph=LOCKED.filter(n=>!have.has(n.toLowerCase())).map(n=>isAdmin?`<div class="scard locked" data-newlocked="${esc(n)}" role="button" tabindex="0" aria-label="Crear ${esc(n)}"><div class="sc-top"><b class="sc-name">${esc(n)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente · toca para empezar a escribirla</p></div>`:`<div class="scard locked"><div class="sc-top"><b class="sc-name">${esc(n)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente</p></div>`).join('');
  L.innerHTML=(cards+ph)||'<p class="empty">'+esc(loadErr||'Todavía no hay canciones.')+'</p>'}
@@ -298,8 +298,13 @@ function setRows(r){cur.rows=[];cur.pick=[];cur.mode='song'}
 function setPick(ids){cur.pick=ids;cur.mode=ids.length?'sel':'song';cur.edSec=null}
 function selList(){return rowsList().map(x=>x.si)}
 function playList(){return rowsList().map(x=>x.si)}
+let resumeAt=null;
+function pause(){if(playing&&pos)resumeAt={song:cur.song,mode:cur.mode,pick:(cur.pick||[]).join(','),li:pos.li,step:pos.step};stop();if(resumeAt){const t=listTotal(playList()),done=timeAt(resumeAt.li,resumeAt.step);setProg(t?done/t:0,0);libProg(t?done/t:0)}}
+function timeAt(li,step){const so=song(),L=playList();let t=0;for(let i=0;i<li&&i<L.length;i++){const x=so.sections[L[i]];if(x)t+=x.steps*stepSec(x,bpmNow())}const x=so.sections[L[li]];if(x)t+=step*stepSec(x,bpmNow());return t}
+function posAt(frac){const so=song(),L=playList(),tot=listTotal(L);let t=Math.max(0,Math.min(.999,frac))*tot;for(let i=0;i<L.length;i++){const x=so.sections[L[i]];if(!x)continue;const d=x.steps*stepSec(x,bpmNow());if(t<d)return {li:i,step:Math.floor(t/stepSec(x,bpmNow()))};t-=d}return {li:0,step:0}}
+function seekTo(frac){const p=posAt(frac);if(playing&&pos){q=[];pos.li=p.li;pos.step=p.step;endAt=0;nextT=ctx.currentTime+.05}else{resumeAt={song:cur.song,mode:cur.mode,pick:(cur.pick||[]).join(','),li:p.li,step:p.step}}const t=listTotal(playList());setProg(t?timeAt(p.li,p.step)/t:0,0);libProg(t?timeAt(p.li,p.step)/t:0)}
 function start(){ensureAudio();const list=playList();if(!list.length){setStatus('Añade secciones a la estructura para tocar la canción completa');return}
- pos={list,li:0,step:0,rows:rowsList().map(x=>x.row)};{const si=cueSi(),li=cue&&cue.li!=null&&list[cue.li]===si?cue.li:list.indexOf(si);if(li>=0&&cue.step<song().sections[si].steps){pos.li=li;pos.step=cue.step}}endAt=0;nextT=ctx.currentTime+.08;startT=nextT;playing=true;timer=setInterval(tick,25);tick();requestAnimationFrame(draw);setPlay(true)}
+ pos={list,li:0,step:0,rows:rowsList().map(x=>x.row)};{const si=cueSi(),li=cue&&cue.li!=null&&list[cue.li]===si?cue.li:list.indexOf(si);if(li>=0&&cue.step<song().sections[si].steps){pos.li=li;pos.step=cue.step}}if(resumeAt&&resumeAt.song===cur.song&&resumeAt.mode===cur.mode&&resumeAt.pick===(cur.pick||[]).join(',')&&list[resumeAt.li]!=null){pos.li=resumeAt.li;pos.step=resumeAt.step}resumeAt=null;endAt=0;nextT=ctx.currentTime+.08;startT=nextT;playing=true;timer=setInterval(tick,25);tick();requestAnimationFrame(draw);setPlay(true)}
 function stop(){playing=false;clearInterval(timer);q=[];document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll('.tabs .playing,.arow.playing').forEach(e=>e.classList.remove('playing'));setPlay(false);setProg(0,0)}
 function tick(){
  if(!playing)return;const so=song();
@@ -329,7 +334,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='41';
+const APPV='42';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -526,7 +531,7 @@ document.addEventListener('click',e=>{
  {const cb=e.target.closest('[data-col]');if(cb){const k=colK,op=cb.dataset.col;closeColMenu();if(k<0)return;if(op==='play')setCue(k,colLi);else if(canEdit())colOp(k,op);return}
   if(!e.target.closest('#colMenu'))closeColMenu();
   const cq=e.target.closest('[data-cue]');if(cq){const k=+cq.dataset.cue;colLi=cq.dataset.li!=null?+cq.dataset.li:null;if(cq.dataset.si!=null&&+cq.dataset.si!==cur.sec){cur.sec=+cq.dataset.si;renderTabs()}if(canEdit())openColMenu(cq,k);else setCue(k,colLi);return}}
- const t=e.target.closest('button,[data-i],label,[data-close],[data-mclose],[data-open],[data-newlocked]');if(!t)return;
+ if(e.target.closest('.qbar'))return;const t=e.target.closest('button,[data-i],label,[data-close],[data-mclose],[data-open],[data-newlocked]');if(!t)return;
  if(t.dataset.dur){if(!canEdit())return;const sc=sec(),bp=BPB(sc),bt=sc.steps/sc.sub;setDur(bt+(+t.dataset.d)*(t.dataset.dur==='bar'?bp:1));return}
  if(t.matches('[data-i][data-s]')){const i=+t.dataset.i,k=+t.dataset.s,ins=INST[i];if(t.dataset.si!=null&&+t.dataset.si!==cur.sec){cur.sec=+t.dataset.si;renderTabs()}
   if(!canEdit()){const v=sec().tracks[ins.id][k];if(v)preview(ins.id,v);return}
@@ -538,7 +543,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.tlen){tool.len=+t.dataset.tlen;tool.del=false;renderEditor();return}
  if(t.dataset.tdel){tool.del=true;renderEditor();return}
  if(t.dataset.tstk){tool.stk=+t.dataset.tstk;tool.del=false;renderEditor();return}
- if(t.id==='play'){playing?stop():start();return}
+ if(t.id==='play'){playing?pause():start();return}
  if(t.id==='prev'||t.id==='next'){if(state.songs.length)skip(t.id==='next'?1:-1);return}
  if(t.dataset.mode){cur.mode=t.dataset.mode;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b===t));renderSel();renderArr();if(playing){stop();start()}linkEd();return}
  if(t.dataset.sel){toggleSel(t.dataset.sel);return}
@@ -604,7 +609,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.ureset!==undefined){const u=users[+t.dataset.ureset];if(!u)return;confirm2(t,async()=>{const {error}=await sb.rpc('admin_reset_password',{uname:u.username});if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message);else{umsg('Listo: la contraseña de '+u.username+' vuelve a ser '+u.username+' y tendrá que cambiarla al entrar');loadUsers()}});return}
  if(t.dataset.uedit!==undefined){const k=+t.dataset.uedit;if(uOpen===k){if(uChanged()){saveUser();return}uOpen=-1;uDraft=null}else{const u=users[k];uOpen=k;uDraft={role:u.role,instrument:u.instrument,display:u.display}}renderUsers();return}
  if(t.dataset.tab){go(t.dataset.tab);return}
- if(t.dataset.qplay!==undefined){const k=+t.dataset.qplay;if(k===cur.song&&playing){stop();renderLib();return}if(playing)stop();if(k!==cur.song){cur.song=k;cur.sec=0;speed='normal';customBpm=null}setPick([]);start();renderLib();return}
+ if(t.dataset.qplay!==undefined){const k=+t.dataset.qplay;if(k===cur.song&&playing){pause();renderLib();libProg(resumeAt&&listTotal(playList())?timeAt(resumeAt.li,resumeAt.step)/listTotal(playList()):0);return}if(playing)stop();if(k!==cur.song){resumeAt=null;cur.song=k;cur.sec=0;speed='normal';customBpm=null;setPick([])}start();renderLib();return}
  if(t.dataset.newlocked){if(!isAdmin)return;const n=t.dataset.newlocked;if(playing)stop();setEditing(true);edit(()=>{const x=emptySec('Groove');state.songs.push({id:uid(),name:n,bpm:160,soon:true,sections:[x],arr:[{s:x.id,r:4}]});cur.song=state.songs.length-1;cur.sec=0});setPick([]);render();go('songs');return}
  if(t.dataset.lang){try{localStorage.setItem('laperku-lang',t.dataset.lang)}catch(x){}renderLang();alertLite(t.dataset.lang==='ca'?'Traducció al català: aviat':'Castellano');return}
  if(t.dataset.help){$('#helpBody').innerHTML=helpHTML();openModal('#helpModal',true);return}
@@ -667,6 +672,11 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const n=n
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-st>700)return;
   const order=['lib','sounds','users','me'].filter(v=>v==='sounds'?isAdmin:v==='users'?canUsers:true);let v=document.body.dataset.view;if(v==='songs'){if(dx>0){go('lib');return}v='lib'}
   const i=order.indexOf(v),j=i+(dx<0?1:-1);if(i>=0&&j>=0&&j<order.length)go(order[j])},{passive:true});}
+{let drag=null;const fr=(bar,x)=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(x-r.left)/r.width))};
+ document.addEventListener('pointerdown',e=>{const bar=e.target.closest('.qbar');if(!bar)return;e.preventDefault();const k=+bar.dataset.k;if(k!==cur.song){if(playing)stop();resumeAt=null;cur.song=k;cur.sec=0;speed='normal';customBpm=null;setPick([]);renderLib()}const b=document.querySelector(`.qbar[data-k="${k}"]`)||bar;drag=b;try{b.setPointerCapture(e.pointerId)}catch(x){}const f=fr(b,e.clientX);b.querySelector('i').style.width=f*100+'%'});
+ document.addEventListener('pointermove',e=>{if(!drag)return;const f=fr(drag,e.clientX);drag.querySelector('i').style.width=f*100+'%'});
+ document.addEventListener('pointerup',e=>{if(!drag)return;const f=fr(drag,e.clientX);drag=null;seekTo(f)});
+ document.addEventListener('pointercancel',()=>{drag=null});}
 $('#pwForm').addEventListener('submit',e=>{e.preventDefault();savePw()});
 $('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!canUsers||!sb)return;if($('#nr').value==='admin'&&me.role!=='admin'){umsg('Solo un admin puede crear admins');return}const n=norm($('#nu').value);
  if(!/^[a-z0-9._ñ-]{3,20}$/.test(n)){umsg('El nombre debe tener de 3 a 20 letras o números, sin espacios');return}
