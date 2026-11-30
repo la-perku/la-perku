@@ -932,3 +932,9 @@ body.in{padding-top:calc(24px + env(safe-area-inset-top))}
 .qbar::before{content:'';position:absolute;inset:-14px 0}
 .qbar i{position:relative}
 .qbar i::after{content:'';position:absolute;right:-6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--ink)}
+/* v43 */
+body.in{padding-top:calc(48px + env(safe-area-inset-top))}
+.v-users #addUser{background:transparent!important;border:1.5px solid var(--fgm);color:var(--fg)}
+.v-users #addUser input,.v-users #addUser select{background:#333;color:var(--fg)}
+.v-users #addUser input::placeholder{color:var(--fgm)}
+#addUser button[type=submit]{background:var(--yel)!important;border:0!important;color:var(--ink)!important}
