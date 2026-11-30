@@ -13,8 +13,7 @@ alter table public.invites add column if not exists instrument   text;
 alter table public.invites drop constraint if exists invites_role_check;
 alter table public.invites add constraint invites_role_check check (role in ('admin','director','jefa','viewer'));
 alter table public.invites drop constraint if exists invites_instrument_check;
-alter table public.invites add constraint invites_instrument_check
-  check (instrument is null or instrument in ('repe','caja','zurdo','contra','cort','tamb'));
+-- (el instrumento puede ser cualquiera de los que creen los directores)
 
 -- 2) Permisos por rol
 create or replace function public.is_editor()

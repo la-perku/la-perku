@@ -1016,3 +1016,22 @@ body.booting .login,body.booting .tabbar{display:none!important}
  .savefoot{bottom:calc(80px + env(safe-area-inset-bottom))}
  .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 }
+/* v50 · editar instrumentos + roles legibles */
+.seg2 button.on,.urow .seg2 button.on,.seg2.wrap button.on{background:var(--ink)!important;color:#fff!important}
+.seg2 button{color:var(--ink)}
+.sih{display:flex;align-items:center;gap:8px;margin-bottom:6px}.sih h3{flex:1;margin:0!important}
+.sie{border:0;border-radius:999px;background:var(--tone);color:var(--ink);min-height:32px;padding:0 12px;font-size:13px}
+body:not(.is-admin) .sie{display:none}
+.ief{display:grid;gap:10px;padding:6px 0 12px;border-bottom:1px solid var(--line)}
+.ief .seg2.wrap button{min-height:32px;font-size:13px;padding:0 12px}
+.si.addinst:not(.open){display:flex;align-items:center;justify-content:center;gap:10px;min-height:140px;background:transparent!important;border:0;box-shadow:inset 0 0 0 1.5px var(--yel);color:var(--yel);font-size:16px;cursor:pointer;border-radius:22px}
+.si.addinst .addplus{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--yel);display:grid;place-items:center;font-size:22px}
+.v-sounds .btn.primary{background:var(--red)!important;color:#fff!important}
+.v-sounds .btn.danger{background:#FCE9E6!important;color:var(--red)!important}
+.seg2.wrap button,.ief .seg2.wrap button{border-radius:999px!important}
+.seg2.wrap{background:none!important;padding:0!important;gap:6px}
+.chipopts{display:flex;flex-wrap:wrap;gap:6px}
+.chipopts button{all:unset;box-sizing:border-box;cursor:pointer;min-height:32px;padding:0 12px;display:inline-flex;align-items:center;border-radius:999px;background:var(--tone);color:var(--ink);font-size:13px;font-weight:500}
+.chipopts button.on{background:var(--ink);color:#fff}
+.chipopts button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn.danger{background:#FCE9E6!important;color:var(--red)!important}
