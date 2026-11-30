@@ -232,7 +232,8 @@ function renderLib(){const L=$('#libList');if(!L)return;let ci=0;
   return `<div class="scard ${c}" data-open="${k}" role="link" tabindex="0" aria-label="Abrir ${esc(so.name)}"><div class="sc-top"><b class="sc-name">${esc(so.name)}</b><span class="sc-go">${lock?IC_LOCK:IC_GO}</span></div><p class="sc-meta">${lock?'Próximamente · solo directores':so.bpm+' bpm<span class="dot"></span>'+fmt(t)}</p>${lock?'':`<div class="sc-strip"><button type="button" class="qplay${on?' on':''}" data-qplay="${k}" aria-label="${on?'Parar':'Escuchar'} ${esc(so.name)}">${on?IC_PAUSE:IC_PLAY}</button><span class="qbar" data-k="${k}" role="slider" aria-label="Posición en ${esc(so.name)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${resumeAt&&resumeAt.song===k&&listTotal(playList())?Math.round(timeAt(resumeAt.li,resumeAt.step)/listTotal(playList())*100):0}%"></i></span><span class="qtime">${fmt(t)}</span></div>`}</div>`}).join('');
  const have=new Set(state.songs.map(x=>x.name.trim().toLowerCase()));
  const ph=LOCKED.filter(n=>!have.has(n.toLowerCase())).map(n=>isAdmin?`<div class="scard locked" data-newlocked="${esc(n)}" role="button" tabindex="0" aria-label="Crear ${esc(n)}"><div class="sc-top"><b class="sc-name">${esc(n)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente · toca para empezar a escribirla</p></div>`:`<div class="scard locked"><div class="sc-top"><b class="sc-name">${esc(n)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente</p></div>`).join('');
- L.innerHTML=(cards+ph)||'<p class="empty">'+esc(loadErr||'Todavía no hay canciones.')+'</p>'}
+ const add=isAdmin?`<button type="button" class="scard addcard" data-newsong="1"><span class="addplus" aria-hidden="true">+</span><span>Nueva canción</span></button>`:'';
+ L.innerHTML=(cards+ph)?(cards+ph+add):(add||'<p class="empty">'+esc(loadErr||'Todavía no hay canciones.')+'</p>')}
 function libProg(p){const b=document.querySelector(`.qplay[data-qplay="${cur.song}"]`);if(!b)return;const i=b.parentNode.querySelector('.qbar i');if(i)i.style.width=Math.round(p*100)+'%'}
 const IC_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
 const IC_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zm13-.6 1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg>';
@@ -334,7 +335,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='43';
+const APPV='44';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
