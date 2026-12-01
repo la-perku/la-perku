@@ -1085,3 +1085,7 @@ body:not(.is-admin) .sie{display:none}
 .cell.gsel{box-shadow:inset 0 0 0 2px #F8CC5E;background-color:rgba(248,204,94,.22)!important}
 /* v68 · Guardar en amarillo */
 .sbb.primary{background:#F8CC5E!important;color:#262626!important;font-weight:500}
+
+/* v69 · Editar/Fet sense vermell */
+.editbtn{background:#F8CC5E!important;color:#262626!important;border:0}
+.editbtn svg{fill:currentColor}
