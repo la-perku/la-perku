@@ -268,7 +268,12 @@ function instChanged(){state.instruments=instList();instDirty=true;dirty();rende
 
 /* ---------- audio ---------- */
 let ctx=null,master,gains={},noiseBuf,bufs={};
+let silentEl=null;
+function silentUrl(){const n=4000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function playThroughSilent(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!silentEl){silentEl=document.createElement('audio');silentEl.setAttribute('playsinline','');silentEl.loop=true;silentEl.preload='auto';silentEl.src=silentUrl()}const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function ensureAudio(){
+ playThroughSilent();
  if(!ctx){
   ctx=new (window.AudioContext||window.webkitAudioContext)();
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
@@ -347,7 +352,7 @@ function posAt(frac){const so=song(),L=playList(),tot=listTotal(L);let t=Math.ma
 function seekTo(frac){const p=posAt(frac);if(playing&&pos){q=[];pos.li=p.li;pos.step=p.step;endAt=0;nextT=ctx.currentTime+.05}else{resumeAt={song:cur.song,mode:cur.mode,pick:pkStr(),li:p.li,step:p.step}}const t=listTotal(playList());setProg(t?timeAt(p.li,p.step)/t:0,0);libProg(t?timeAt(p.li,p.step)/t:0)}
 function start(){ensureAudio();const list=playList();if(!list.length){setStatus('Añade secciones a la estructura para tocar la canción completa');return}
  pos={list,li:0,step:0,rows:rowsList().map(x=>x.row)};{const si=cueSi(),li=cue&&cue.li!=null&&list[cue.li]===si?cue.li:list.indexOf(si);if(li>=0&&cue.step<song().sections[si].steps){pos.li=li;pos.step=cue.step}}if(resumeAt&&resumeAt.song===cur.song&&resumeAt.mode===cur.mode&&resumeAt.pick===pkStr()&&list[resumeAt.li]!=null){pos.li=resumeAt.li;pos.step=resumeAt.step}resumeAt=null;lastStart={key:lsKey(),li:pos.li,step:pos.step};endAt=0;nextT=ctx.currentTime+.08;startT=nextT;playing=true;timer=setInterval(tick,25);tick();requestAnimationFrame(draw);setPlay(true)}
-function stop(){playing=false;clearInterval(timer);q=[];document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll('.tabs .playing,.arow.playing').forEach(e=>e.classList.remove('playing'));setPlay(false);setProg(0,0)}
+function stop(){playing=false;try{if(silentEl)silentEl.pause()}catch(e){}clearInterval(timer);q=[];document.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));document.querySelectorAll('.tabs .playing,.arow.playing').forEach(e=>e.classList.remove('playing'));setPlay(false);setProg(0,0)}
 function tick(){
  if(!playing)return;const so=song();
  while(!endAt&&nextT<ctx.currentTime+.12){
@@ -378,7 +383,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='69';
+const APPV='70';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
