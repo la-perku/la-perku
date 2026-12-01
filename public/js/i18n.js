@@ -142,7 +142,7 @@ function tr(s){if(!s)return s;const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),a=m[1],t
  o=o.replace(/(\d+)\s+(compases|compás|tiempos|tiempo|veces|partes|casillas)\b/g,(x,n,w)=>n+' '+WORD[w]);
  return a+o+z}
 const ATTR=['aria-label','title','placeholder'];
-let lang='es';try{lang=localStorage.getItem('laperku-lang')||'es'}catch(e){}
+let lang='ca';try{lang=localStorage.getItem('laperku-lang')||'ca'}catch(e){}
 const origT=new WeakMap(),doneT=new WeakMap(),origA=new WeakMap();
 const SKIP='script,style,textarea,input,#songSel,[data-notr],.sc-name,#songTitle,#songName,#meName,#meUser,.ucard b,.urow b';
 let busy=false;
