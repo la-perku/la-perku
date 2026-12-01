@@ -371,7 +371,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='60';
+const APPV='61';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -481,7 +481,7 @@ async function save(){
  let ok=null;try{ok=(await tmo(sb.auth.getSession(),6000)).data.session;if(!ok)ok=(await tmo(sb.auth.refreshSession(),6000)).data.session}catch(e){}
  if(!ok||!ok.user||ok.user.id!==me.id){keepDraft();setStatus('Tu sesión ha caducado. Sal (menú → Salir) y vuelve a entrar: tus cambios se guardan en este dispositivo y se recuperan al entrar');return}
  try{
-  const rows=state.songs.map((s,i)=>({id:s.id,name:s.name,position:i,data:{bpm:s.bpm,sections:s.sections,arr:s.arr},updated_by:me.id,updated_at:new Date().toISOString()}));
+  const rows=state.songs.map((s,i)=>({id:s.id,name:s.name,position:i,data:Object.assign({bpm:s.bpm,sections:s.sections,arr:s.arr},s.soon?{soon:true}:{}),updated_by:me.id,updated_at:new Date().toISOString()}));
   if(rows.length){const r=await sb.from('songs').upsert(rows);if(r.error)throw r.error}
   if(deleted.size){const r=await sb.from('songs').delete().in('id',[...deleted]);if(r.error)throw r.error}
   const set=[{key:'credits',value:state.credits||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});if(instDirty)set.push({key:'instruments',value:state.instruments||instList()});
@@ -682,7 +682,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.matches('[data-uname]')&&uDraft){uDraft.display=t.value.trim();const b=document.querySelector(`[data-uedit="${uOpen}"]`);if(b){const ch=uChanged();b.textContent=ch?'Guardar':'Cerrar';b.classList.toggle('primary',ch)}}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='songSoon'){if(!canEdit())return;edit(()=>{if(t.checked)song().soon=true;else delete song().soon});return}
+ if(t.id==='songSoon'){if(!canEdit())return;edit(()=>{if(t.checked)song().soon=true;else delete song().soon});renderLib();return}
  if(t.id==='pkFull'){if(t.checked){pkOpen=false;applyPick([])}else{pkOpen=true;renderPick()}return}
  if(t.dataset.pk){const on=new Set([...document.querySelectorAll('[data-pk]')].filter(x=>x.checked).map(x=>x.dataset.pk)),ids=(cur.pick||[]).filter(id=>on.has(id));on.forEach(id=>{if(!ids.includes(id))ids.push(id)});if(ids.length){pkOpen=false;applyPick(ids)}else{pkOpen=true;applyPick([]);}return}
  if(t.id==='recMeter'){rec.meter=t.value;recRenderBack();return}
