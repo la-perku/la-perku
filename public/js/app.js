@@ -116,7 +116,8 @@ function updSave(flash){const b=$('#savebar');const show=isAdmin&&(isDirty||!!fl
 function setStatus(t){$('#status').textContent=t;if(!isDirty&&isAdmin){updSave(true);clearTimeout(flashT);flashT=setTimeout(()=>updSave(false),2500)}else updSave()}
 function takeSnapVol(){if(!snap)return;const d=JSON.parse(snap);d.vol=state.vol;snap=JSON.stringify(d)}
 function takeSnap(){snap=JSON.stringify({songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol,instruments:state.instruments||null})}
-function setEditing(on){editing=!!on&&isAdmin;document.body.classList.toggle('editing',editing);$('#editBtn').setAttribute('aria-pressed',editing);$('#editLbl').textContent=editing?'Listo':'Editar';if(state.songs.length)render()}
+let swPending=false;
+function setEditing(on){editing=!!on&&isAdmin;if(!editing&&swPending&&!isDirty){location.reload();return}document.body.classList.toggle('editing',editing);$('#editBtn').setAttribute('aria-pressed',editing);$('#editLbl').textContent=editing?'Listo':'Editar';if(state.songs.length)render()}
 function dirty(){if(!isAdmin)return;isDirty=true;setStatus('Sin guardar')}
 function edit(fn){hist.push(JSON.stringify(state.songs));if(hist.length>80)hist.shift();fn();dirty()}
 function undo(){if(!hist.length)return;state.songs=JSON.parse(hist.pop());clamp();dirty();render()}
@@ -371,7 +372,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='61';
+const APPV='62';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -486,7 +487,7 @@ async function save(){
   if(deleted.size){const r=await sb.from('songs').delete().in('id',[...deleted]);if(r.error)throw r.error}
   const set=[{key:'credits',value:state.credits||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});if(instDirty)set.push({key:'instruments',value:state.instruments||instList()});
   const r2=await sb.from('settings').upsert(set);if(r2.error)throw r2.error;
-  isDirty=false;samplesDirty=false;instDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);try{localStorage.removeItem(DK)}catch(e){}setStatus('Guardado para todo el grupo ✓');
+  isDirty=false;samplesDirty=false;instDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);try{localStorage.removeItem(DK)}catch(e){}setStatus('Guardado para todo el grupo ✓');return true;
  }catch(e){setStatus(navigator.onLine===false?'Sin conexión: no se ha podido guardar. Prueba cuando tengas internet':'No se pudo guardar: '+((e&&e.message)||'error'))}
 }
 function discard(){if(!snap)return;if(playing)stop();const d=JSON.parse(snap);state.songs=d.songs;state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};state.instruments=d.instruments||null;applyInst(state.instruments);instDirty=false;bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp();applyGains();render();setStatus('Se deshicieron todos los cambios')}
@@ -670,7 +671,7 @@ document.addEventListener('click',e=>{
   confirm2(t,async()=>{const a=await sb.from('invites').delete().eq('username',u.username);const b=await sb.from('members').delete().eq('username',u.username);umsg(a.error||b.error?'No se pudo quitar el usuario':u.username+' ya no puede entrar');loadUsers()});return}
  if(!isAdmin&&/^(undo|save|discard|newSong)$/.test(t.id))return;
  if(!canEdit()&&/^(delSong|newSec|dupSec|delSec)$/.test(t.id))return;
- if(t.id==='editBtn'){setEditing(!editing);return}
+ if(t.id==='editBtn'){if(editing&&isDirty){t.disabled=true;save().then(ok=>{t.disabled=false;if(ok)setEditing(false)});return}setEditing(!editing);return}
  if(t.id==='songPick'){renderSongBar();openModal('#songModal',true);return}
  if(t.dataset.song!==undefined){const k=+t.dataset.song;closeModals();if(k!==cur.song){if(playing)stop();cur.song=k;cur.sec=0;cur.rows=[];cur.mode='song';speed='normal';customBpm=null;render()}return}
  if(t.id==='undo'){undo();return}
@@ -747,7 +748,7 @@ $('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!canUser
 window.addEventListener('online',()=>{if(me&&!isDirty)load().then(render).catch(()=>{})});
 window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
- let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty)setStatus('Hay una versión nueva de la app: guarda y vuelve a abrirla');else location.reload()})}
+ let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 {const v=$('#dVer');if(v)v.textContent='Versión '+APPV}
 boot().finally(()=>document.body.classList.remove('booting'));
 }
