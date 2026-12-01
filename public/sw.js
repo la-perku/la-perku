@@ -1,8 +1,8 @@
 /* Service worker de La Perku.
    Sube el número de VERSION cada vez que publiques cambios en la app. */
-const VERSION = 'laperku-v62';
+const VERSION = 'laperku-v63';
 const SHELL = [
-  './', './index.html', './css/app.css', './js/app.js', './js/config.js',
+  './', './index.html', './css/app.css', './js/app.js', './js/i18n.js', './js/config.js',
   './manifest.webmanifest', './icons/logo.svg', './icons/icon-192.png',
   './icons/icon-512.png', './icons/apple-touch-icon.png', './fonts/Cairo.ttf'
 ];

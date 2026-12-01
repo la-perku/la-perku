@@ -372,7 +372,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='62';
+const APPV='63';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -662,7 +662,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.acreate&&instAdd){const n=(document.querySelector('[data-aname]').value||'').trim(),sh=(document.querySelector('[data-ashort]').value||'').trim();if(!n){setStatus('Ponle un nombre al instrumento');return}const d=BASE.find(b=>b.id===instAdd.base);INST.push({id:'i'+uid(),name:n,short:sh||n.slice(0,6),base:d.id,color:d.color,lvl:d.lvl,strokes:d.strokes.map(x=>Object.assign({},x))});instAdd=null;instChanged();setStatus('Instrumento añadido. Carga sus sonidos y guarda para que lo tenga todo el grupo');return}
  if(t.dataset.qplay!==undefined){const k=+t.dataset.qplay;if(k===cur.song&&playing){pause();renderLib();libProg(resumeAt&&listTotal(playList())?timeAt(resumeAt.li,resumeAt.step)/listTotal(playList()):0);return}if(playing)stop();if(k!==cur.song){resumeAt=null;cur.song=k;cur.sec=0;speed='normal';customBpm=null;setPick([])}start();renderLib();return}
  if(t.dataset.newlocked){if(!isAdmin)return;const n=t.dataset.newlocked;if(playing)stop();setEditing(true);edit(()=>{const x=emptySec('Groove');state.songs.push({id:uid(),name:n,bpm:160,soon:true,sections:[x],arr:[{s:x.id,r:4}]});cur.song=state.songs.length-1;cur.sec=0});setPick([]);render();go('songs');return}
- if(t.dataset.lang){try{localStorage.setItem('laperku-lang',t.dataset.lang)}catch(x){}renderLang();alertLite(t.dataset.lang==='ca'?'Traducció al català: aviat':'Castellano');return}
+ if(t.dataset.lang){try{localStorage.setItem('laperku-lang',t.dataset.lang)}catch(x){}renderLang();if(window.LP_LANG)LP_LANG.set(t.dataset.lang);return}
  if(t.dataset.help){$('#helpBody').innerHTML=helpHTML();openModal('#helpModal',true);return}
  if(t.id==='copyTxt'){openMenu(false);if(state.songs.length)copySong();return}
  if(t.id==='importTxt'){openMenu(false);if(!isAdmin||!state.songs.length)return;$('#impErr').textContent='';$('#impText').value='';openModal('#impModal',true);return}
