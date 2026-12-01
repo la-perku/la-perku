@@ -94,16 +94,6 @@
   <div class="pbar"><i id="prog"></i></div>
 </section>
 
-<section class="band v-songs arr edit-only">
-  <div class="lhead"><h2 id="arrTitle">Estructura</h2><span class="note" id="arrNote">Cómo suena la canción completa: orden y cuántas veces se repite cada parte</span></div>
-  <div class="arrlist" id="arr"></div>
-  <div class="addpart" id="arrAdd">
-    <button type="button" class="addtoggle" id="addToggle" aria-expanded="false" aria-controls="addMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg><span id="addLbl">Añadir parte</span></button>
-    <div class="addmenu" id="addMenu" hidden><span class="addhint">Toca una parte para añadirla al final</span><div class="addopts" id="addOpts"></div></div>
-  </div>
-  <p class="note" id="dur"></p>
-  <button type="button" class="dangerlink edit-only" id="delSong">Borrar esta canción</button>
-</section>
 <section class="band v-songs views">
   <div class="acchead" data-h="grid"><button type="button" class="accd" data-acc="grid" aria-expanded="false" aria-controls="accBody"><span>Gráfico</span></button><span class="acctools"><button type="button" class="zb" data-zoom="-1" aria-label="Más pequeño">−</button><button type="button" class="zb" data-zoom="1" aria-label="Más grande">+</button><button type="button" class="helpbtn" data-help="1" aria-label="Ayuda: cómo leerlo">?</button></span><button type="button" class="accx" data-acc="grid" aria-label="Abrir o cerrar gráfico" aria-expanded="false"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button></div>
   <div class="acchead" data-h="score"><button type="button" class="accd" data-acc="score" aria-expanded="false" aria-controls="accBody"><span>Partitura</span></button><span class="acctools"><button type="button" class="helpbtn" data-help="1" aria-label="Ayuda: cómo leerlo">?</button></span><button type="button" class="accx" data-acc="score" aria-label="Abrir o cerrar partitura" aria-expanded="false"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button></div>
@@ -125,6 +115,17 @@
   <div id="editorBox"></div>
     </div>
   </div>
+</section>
+
+<section class="band v-songs arr edit-only">
+  <div class="lhead"><h2 id="arrTitle">Estructura</h2><span class="note" id="arrNote">Cómo suena la canción completa: orden y cuántas veces se repite cada parte</span></div>
+  <div class="arrlist" id="arr"></div>
+  <div class="addpart" id="arrAdd">
+    <button type="button" class="addtoggle" id="addToggle" aria-expanded="false" aria-controls="addMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg><span id="addLbl">Añadir parte</span></button>
+    <div class="addmenu" id="addMenu" hidden><span class="addhint">Toca una parte para añadirla al final</span><div class="addopts" id="addOpts"></div></div>
+  </div>
+  <p class="note" id="dur"></p>
+  <button type="button" class="dangerlink edit-only" id="delSong">Borrar esta canción</button>
 </section>
 
 
