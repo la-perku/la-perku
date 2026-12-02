@@ -105,7 +105,7 @@ function canTouch(u){return me&&(me.role==='admin'||(me.role==='jefa'&&u.role!==
 function uChanged(){const u=users[uOpen];return !!(u&&uDraft&&(uDraft.role!==u.role||uDraft.instrument!==u.instrument||uDraft.display!==u.display))}
 function renderUsers(){const box=$('#users');if(!box)return;box.innerHTML=users.map((u,k)=>{const mine=me&&u.username===me.name,st=mine?'tú':!u.active?'aún no ha entrado':u.mc?'tiene que cambiar la contraseña':'';const open=uOpen===k,d=open?uDraft:u,ch=open&&uChanged();
  const roles=['viewer','director','jefa','admin'].filter(r=>r!=='admin'||me.role==='admin');
- return `<div class="urow${open?' open':''}" style="--c:${u.role==='admin'?'var(--red)':u.role==='viewer'?'var(--line2)':'var(--ink)'}"><div class="uline"><span class="uav">${ini(u.display||u.username)}</span><span class="uwho"><b>${esc(u.display||u.username)}</b><span>${u.display?'@'+esc(u.username)+' · ':''}${ROLE[u.role]||u.role}${u.instrument?' · '+instName(u.instrument):''}${st?' · '+st:''}</span></span>${canTouch(u)?`<button type="button" class="btn${ch?' primary':''}" data-uedit="${k}" aria-expanded="${open}">${open?(ch?'Guardar':'Cerrar'):'Editar'}</button>`:''}</div>${open?`<div class="uedit">
+ return `<div class="urow${open?' open':''}${!mine&&(!u.active||u.mc)?' pending':''}" style="--c:${u.role==='admin'?'var(--red)':u.role==='viewer'?'var(--line2)':'var(--ink)'}"><div class="uline"><span class="uav">${ini(u.display||u.username)}</span><span class="uwho"><b>${esc(u.display||u.username)}</b><span>${u.display?'@'+esc(u.username)+' · ':''}${ROLE[u.role]||u.role}${u.instrument?' · '+instName(u.instrument):''}${st?' · '+st:''}</span></span>${canTouch(u)?`<button type="button" class="btn${ch?' primary':''}" data-uedit="${k}" aria-expanded="${open}">${open?(ch?'Guardar':'Cerrar'):'Editar'}</button>`:''}</div>${open?`<div class="uedit">
   <label class="ufield">Nombre visible<input type="text" maxlength="30" data-uname value="${esc(d.display)}" placeholder="${esc(u.username)}"></label>
   <div class="ufield"><span>Rol</span><div class="seg2" role="group" aria-label="Rol">${roles.map(r=>`<button type="button" data-urole="${r}" class="${d.role===r?'on':''}" aria-pressed="${d.role===r}">${ROLE[r]}</button>`).join('')}</div></div>
   <div class="ufield"><span>Instrumento</span><div class="chipopts" role="group" aria-label="Instrumento"><button type="button" data-uinst="" class="${!d.instrument?'on':''}">Ninguno</button>${INST.map(i=>`<button type="button" data-uinst="${i.id}" class="${d.instrument===i.id?'on':''}" aria-pressed="${d.instrument===i.id}">${i.name}</button>`).join('')}</div></div>
@@ -406,7 +406,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='75';
+const APPV='76';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -684,7 +684,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.urole!==undefined&&uDraft){uDraft.role=t.dataset.urole;renderUsers();return}
  if(t.dataset.uinst!==undefined&&uDraft){uDraft.instrument=t.dataset.uinst;renderUsers();return}
  if(t.dataset.ucancel){const u=users[uOpen];uDraft={role:u.role,instrument:u.instrument,display:u.display};renderUsers();return}
- if(t.dataset.ureset!==undefined){const u=users[+t.dataset.ureset];if(!u)return;confirm2(t,async()=>{const {error}=await sb.rpc('admin_reset_password',{uname:u.username});if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message);else{umsg('Listo: la contraseña de '+u.username+' vuelve a ser '+u.username+' y tendrá que cambiarla al entrar');loadUsers()}});return}
+ if(t.dataset.ureset!==undefined){const u=users[+t.dataset.ureset];if(!u)return;confirm2(t,async()=>{const {error}=await sb.rpc('admin_reset_password',{uname:u.username});if(error)umsg(/function|schema/i.test(error.message)?'Falta actualizar la base de datos (roles.sql)':error.message);else{umsg('Listo: la contraseña de '+u.username+' vuelve a ser 1234 y tendrá que cambiarla al entrar');loadUsers()}});return}
  if(t.dataset.uedit!==undefined){const k=+t.dataset.uedit;if(uOpen===k){if(uChanged()){saveUser();return}uOpen=-1;uDraft=null}else{const u=users[k];uOpen=k;uDraft={role:u.role,instrument:u.instrument,display:u.display}}renderUsers();return}
  if(t.dataset.tab){go(t.dataset.tab==='lib'&&songOpen&&document.body.dataset.view!=='songs'?'songs':t.dataset.tab);return}
  if(t.dataset.iedit){if(!isAdmin)return;const i=INST.find(x=>x.id===t.dataset.iedit);instEdit=instEdit&&instEdit.id===i.id?null:{id:i.id,name:i.name,short:i.short,base:i.base};renderSounds();return}
@@ -774,7 +774,7 @@ function gridKey(e){const c=e.target.closest&&e.target.closest('.cell[data-i]');
  const R=gRowsI(box).length,K=gRow(box,c.dataset.i).length,n={r:Math.max(0,Math.min(R-1,from.r+D[0])),k:Math.max(0,Math.min(K-1,from.k+D[1]))};
  if(e.shiftKey)gsel.h=n;const t=gCell(box,n.r,n.k);if(t)gActKey=cellKey(t);if(t&&t!==c){t.focus({preventScroll:true});t.scrollIntoView({block:'nearest',inline:'nearest'})}paintSel();return true}
 function umsg(t){$('#umsg').textContent=t}
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{localStorage.setItem('laperku-remember',$('#lrem').checked?'1':'0');sessionStorage.setItem('laperku-alive','1')}catch(x){}const n=norm($('#lu').value),raw=$('#lpw').value,first=norm(raw)===n,err=$('#lerr'),btn=e.submitter||$('#loginForm button');
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{localStorage.setItem('laperku-remember',$('#lrem').checked?'1':'0');sessionStorage.setItem('laperku-alive','1')}catch(x){}const n=norm($('#lu').value),raw=$('#lpw').value,first=norm(raw)===n||raw.trim()==='1234',err=$('#lerr'),btn=e.submitter||$('#loginForm button');
  err.textContent='';if(!n||!raw){err.textContent='Usuario o contraseña incorrectos';return}
  if(!sb){err.textContent='Falta configurar Supabase en js/config.js';return}
  btn.disabled=true;const old=btn.textContent;btn.textContent='Entrando…';
@@ -805,7 +805,7 @@ $('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!canUser
  if(users.some(x=>x.username===n)){umsg('Ese usuario ya existe');return}
  const r=await sb.from('invites').insert({username:n,role:$('#nr').value});
  if(r.error){umsg('No se pudo añadir: '+r.error.message);return}
- $('#nu').value='';umsg(n+' ya puede entrar. La primera vez su contraseña es '+n+' y tendrá que cambiarla');loadUsers()});
+ $('#nu').value='';umsg(n+' ya puede entrar. La primera vez su contraseña es 1234 y tendrá que cambiarla');loadUsers()});
 window.addEventListener('online',()=>{if(me&&!isDirty)load().then(render).catch(()=>{})});
 window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});

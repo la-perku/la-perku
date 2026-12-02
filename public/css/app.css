@@ -1122,3 +1122,8 @@ input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px s
 .hrow div{display:flex;flex-direction:column;min-width:0}
 .hrow b{font-weight:500}
 .hrow span{font-size:13px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* v76 · usuaris pendents en gris */
+.urow.pending .uwho b,.urow.pending .uwho span{color:#8a8a86!important}
+.urow.pending{opacity:.72}
+.urow.pending.open{opacity:1}
