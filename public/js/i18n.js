@@ -119,6 +119,7 @@ const CA={
 const WORD={'Compás':'Compàs','compás':'compàs','compases':'compassos','Compases':'Compassos','Sección':'Secció','sección':'secció','Columna':'Columna','tiempos':'temps','tiempo':'temps','veces':'vegades','vez':'vegada','Veces':'Vegades','casillas':'caselles','partes':'parts','parte':'part','Parte':'Part','Versión':'Versió'};
 /* Regles per a textos amb variables */
 const RX=[
+ [/^(\S+) paso (\d+)$/,(m,i,n)=>`${i} pas ${n}`],
  [/^(Admin|Director|Jefa|Músico)( · .+)$/,(m,r,x)=>tr(r)+x.replace(/ · tú\b/,' · tu').replace(/ · (.+)$/,(y,z)=>' · '+tr(z))],
  [/^(.*?)(\S+) paso (\d+): (.+)$/,(m,a,i,n,v)=>`${a}${i} pas ${n}: ${tr(v)}`],[/^(.+): escuchar solo este$/,(m,n)=>`${n}: escoltar només aquest`],
  [/^Se escribirá del compás (\d+) al (\d+) en los compases (.+?) de (.+?), reemplazando lo que haya\.(.*)$/,(m,a,b,c,i,r)=>`S'escriuran els compassos ${a} a ${b} als compassos ${c.replace(' a ',' a ')} de ${i}, substituint el que hi hagi.${tr(r)}`],

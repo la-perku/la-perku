@@ -1089,3 +1089,17 @@ body:not(.is-admin) .sie{display:none}
 /* v69 · Editar/Fet sense vermell */
 .editbtn{background:#F8CC5E!important;color:#262626!important;border:0}
 .editbtn svg{fill:currentColor}
+
+/* v71 · botons principals sense vermell, casella activa */
+.btn.primary{background:#F8CC5E!important;color:#262626!important;border-color:#F8CC5E!important}
+.btn.primary:hover{background:#f2c046!important}
+.cell.gact{box-shadow:inset 0 0 0 2px #F8CC5E;position:relative;z-index:1}
+
+/* v71 · animació dels cops */
+@keyframes hitpop{0%{transform:scale(1)}35%{transform:scale(1.8)}100%{transform:scale(1)}}
+@keyframes hitflash{0%{filter:brightness(1)}30%{filter:brightness(1.45)}100%{filter:brightness(1)}}
+.cell.now i{animation:hitpop .3s ease-out}
+.cell.acc.now{animation:hitflash .3s ease-out}
+.nh{transform-box:fill-box;transform-origin:center}
+.nh.now{animation:hitpop .32s ease-out}
+@media(prefers-reduced-motion:reduce){.cell.now i,.cell.acc.now,.nh.now{animation:none}}
