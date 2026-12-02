@@ -1103,3 +1103,13 @@ body:not(.is-admin) .sie{display:none}
 .nh{transform-box:fill-box;transform-origin:center}
 .nh.now{animation:hitpop .32s ease-out}
 @media(prefers-reduced-motion:reduce){.cell.now i,.cell.acc.now,.nh.now{animation:none}}
+/* v72 · guardar en verd, focus en groc */
+.btn.primary,.sbb.primary,#pwSave,.newsong#pwSave{background:#CFDB8C!important;color:#262626!important;border-color:#CFDB8C!important}
+.btn.primary:hover,.sbb.primary:hover{background:#c3d07a!important}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible,.chipopts button:focus-visible,[tabindex]:focus-visible{outline:2px solid #F8CC5E!important;outline-offset:2px}
+input:focus,select:focus,textarea:focus{outline:2px solid #F8CC5E!important;outline-offset:1px;border-color:#F8CC5E!important}
+.lfield:focus-within{box-shadow:0 0 0 2px #F8CC5E}
+.lfield input:focus{outline:0!important}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:#F8CC5E}
+input[type=checkbox]:focus,input[type=radio]:focus,input[type=range]:focus{outline:0!important}
+input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px solid #F8CC5E!important}
