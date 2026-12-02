@@ -1129,3 +1129,5 @@ input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px s
 .urow.pending.open{opacity:1}
 /* v77 · Aplicar (sons) en verd */
 .v-sounds .btn.primary,.v-users .btn.primary,.v-me .btn.primary{background:#CFDB8C!important;color:#262626!important;border-color:#CFDB8C!important}
+/* v78 · Tancar sessió sense vora blanca */
+.v-me #logout{border:1px solid var(--red)!important;font-weight:500!important;border-radius:999px!important}
