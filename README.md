@@ -19,15 +19,16 @@ public/            la web que se publica
   manifest.webmanifest, icons/
 supabase/
   schema.sql       tablas y reglas de acceso
-  seed.sql         usuarios iniciales, la canción Atún y los sonidos
+  roles.sql        roles, permisos y funciones
+  versiones.sql    historial de cambios de las canciones
 ```
 
 ## Puesta en marcha
 
 ### 1. Supabase
 1. En tu proyecto, abre **SQL Editor**, pega `supabase/schema.sql` y ejecútalo.
-2. Después pega `supabase/seed.sql` y ejecútalo. Antes, cambia `ADMIN` y
-   `MUSICO` por los nombres de usuario reales. Crea esos usuarios, la canción Atún y los sonidos.
+2. Después ejecuta `supabase/roles.sql` y `supabase/versiones.sql`. Las canciones,
+   los sonidos y los usuarios no están en el repo: viven solo en la base de datos.
 3. **Authentication → Sign In / Providers → Email**:
    - Email activado.
    - **Confirm email: desactivado** (los usuarios no tienen correo real).
