@@ -1113,3 +1113,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #F8CC5E!important;outl
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:#F8CC5E}
 input[type=checkbox]:focus,input[type=radio]:focus,input[type=range]:focus{outline:0!important}
 input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px solid #F8CC5E!important}
+
+/* v74 · historial */
+.lastedit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:10px;font-size:13px;color:var(--mute,#777)}
+.lastedit .linkbtn{font-size:13px}
+.histlist{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.05)}
+.hrow div{display:flex;flex-direction:column;min-width:0}
+.hrow b{font-weight:500}
+.hrow span{font-size:13px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

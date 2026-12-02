@@ -65,12 +65,24 @@ function readCache(){try{return JSON.parse(localStorage.getItem(CK)||'null')}cat
 function writeCache(){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,samples:state.samples,credits:state.credits,vol:state.vol,instruments:state.instruments||null}))}catch(e){try{localStorage.setItem(CK,JSON.stringify({me,songs:state.songs,credits:state.credits,vol:state.vol,instruments:state.instruments||null}))}catch(e2){}}}
 function useData(d){state.instruments=d.instruments||null;applyInst(state.instruments);instDirty=false;state.songs=d.songs||[];state.samples=d.samples||{};state.credits=d.credits||{};state.vol=Object.assign({},d.vol||{});if(state.vol._v!==2&&state.vol.tamb!=null)state.vol.tamb=state.vol.tamb/1.5;bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();fixStrokes();clamp0();takeSnap()}
 function clamp0(){cur.song=Math.max(0,Math.min(cur.song,state.songs.length-1));cur.sec=0;cur.rows=[];cur.mode='song'}
+let editors={};
+function whenTxt(d){try{const x=new Date(d),L=(window.LP_LANG&&LP_LANG.get()==='ca')?'ca-ES':'es-ES';return x.toLocaleDateString(L,{day:'numeric',month:'short'})+', '+x.toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+async function loadEditors(){if(!sb)return;try{const r=await sb.rpc('song_editors');if(r.error)return;editors={};(r.data||[]).forEach(x=>{editors[x.song_id]=x});renderLastEdit()}catch(e){}}
+function renderLastEdit(){const el=$('#lastEdit');if(!el)return;const so=state.songs.length&&song(),x=so&&editors[so.id];el.textContent=x&&x.editor?`Última edición: ${x.editor} · ${whenTxt(x.updated_at)}`:'';}
+async function openHistory(){if(!sb||!canEdit())return;const so=song(),box=$('#histList');box.innerHTML='<p class="note">Cargando…</p>';openModal('#histModal',true);
+ try{const r=await sb.rpc('song_history',{sid:so.id});if(r.error)throw r.error;const L=r.data||[];
+  box.innerHTML=L.length?L.map(v=>`<div class="hrow"><div><b>${esc(whenTxt(v.edited_at||v.saved_at))}</b><span>${v.editor?esc(v.editor):'—'}${v.name!==so.name?' · '+esc(v.name):''}</span></div><button type="button" class="btn" data-hver="${v.id}">Recuperar</button></div>`).join(''):'<p class="note">Todavía no hay versiones anteriores. Se irán guardando cada vez que alguien guarde cambios.</p>'}
+ catch(e){box.innerHTML='<p class="note">No se pudo cargar el historial. Si es la primera vez, falta ejecutar versiones.sql en Supabase.</p>'}}
+async function restoreVersion(id){try{const r=await sb.from('song_versions').select('name,data').eq('id',id).single();if(r.error)throw r.error;const so=song(),d=r.data.data||{};
+  edit(()=>{const keep=so.id;Object.keys(so).forEach(k=>{if(k!=='id')delete so[k]});Object.assign(so,d,{id:keep,name:r.data.name})});
+  openModal('#histModal',false);cur.sec=0;cur.edSec=null;render();setStatus('Versión recuperada: dale a Guardar para quedártela, o Deshacer')}
+ catch(e){setStatus('No se pudo recuperar esa versión')}}
 async function load(){
  const [s,t]=await tmo(Promise.all([sb.from('songs').select('id,name,position,data').order('position'),sb.from('settings').select('key,value')]),8000);
  if(s.error)throw s.error;if(t.error)throw t.error;
  const set=Object.fromEntries(t.data.map(r=>[r.key,r.value]));
  useData({songs:s.data.map(r=>Object.assign({id:r.id,name:r.name},r.data)),samples:set.samples,credits:set.credits,vol:set.vol,instruments:set.instruments});
- writeCache();setNet(false);
+ writeCache();setNet(false);loadEditors();
 }
 function enter(){editing=false;document.body.classList.remove('editing');document.body.dataset.view='lib';setTimeout(fromHash,0);isAdmin=me.role==='admin'||me.role==='director';canUsers=me.role==='admin'||me.role==='jefa';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);document.body.classList.toggle('can-users',canUsers);document.body.classList.toggle('is-root',me.role==='admin');renderMe();$('#editBtn').setAttribute('aria-pressed','false');$('#editLbl').textContent='Editar';render();if(canUsers)loadUsers()}
 function renderLang(){let l='ca';try{l=localStorage.getItem('laperku-lang')||'ca'}catch(e){}document.querySelectorAll('[data-lang]').forEach(b=>{b.classList.toggle('on',b.dataset.lang===l);b.setAttribute('aria-pressed',b.dataset.lang===l)})}
@@ -132,7 +144,7 @@ function render(){
  renderLib();
  if(!state.songs.length){document.body.classList.add('nosongs');$('#songSel').innerHTML='';$('#songTitle').textContent='Sin canciones';$('#songList').innerHTML='';updSave();$('#songName').value='';$('#editorBox').innerHTML='<p class="empty">'+esc(loadErr||('Todavía no hay canciones.'+(isAdmin?' Crea la primera con «Nueva canción».':'')))+'</p>';renderMixer();renderSounds();renderUsers();return}
  document.body.classList.remove('nosongs');renderSongBar();if($('#pkParts'))renderPick();renderTabs();renderEditor();renderMixer();renderArr();renderSpeed();renderSounds();renderUsers()}
-function renderSongBar(){const ss=$('#songSoon');if(ss&&state.songs.length)ss.checked=!!song().soon;
+function renderSongBar(){renderLastEdit();const ss=$('#songSoon');if(ss&&state.songs.length)ss.checked=!!song().soon;
  $('#songSel').innerHTML=state.songs.map((s,k)=>`<option value="${k}"${k===cur.song?' selected':''}>${esc(s.name)}</option>`).join('');
  $('#songName').value=song().name;$('#songTitle').textContent=song().name;
  $('#songList').innerHTML=state.songs.map((s,k)=>`<button type="button" class="songitem" data-song="${k}" aria-current="${k===cur.song}">${esc(s.name)}<small>${s.sections.length} partes · ${s.bpm} BPM</small></button>`).join('');
@@ -391,7 +403,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='73';
+const APPV='74';
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -506,7 +518,7 @@ async function save(){
   if(deleted.size){const r=await sb.from('songs').delete().in('id',[...deleted]);if(r.error)throw r.error}
   const set=[{key:'credits',value:state.credits||{}}];if(samplesDirty)set.push({key:'samples',value:state.samples||{}});if(instDirty)set.push({key:'instruments',value:state.instruments||instList()});
   const r2=await sb.from('settings').upsert(set);if(r2.error)throw r2.error;
-  isDirty=false;samplesDirty=false;instDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);try{localStorage.removeItem(DK)}catch(e){}setStatus('Guardado para todo el grupo ✓');return true;
+  isDirty=false;samplesDirty=false;instDirty=false;deleted.clear();hist=[];takeSnap();writeCache();setNet(false);try{localStorage.removeItem(DK)}catch(e){}setStatus('Guardado para todo el grupo ✓');loadEditors();return true;
  }catch(e){setStatus(navigator.onLine===false?'Sin conexión: no se ha podido guardar. Prueba cuando tengas internet':'No se pudo guardar: '+((e&&e.message)||'error'))}
 }
 function discard(){if(!snap)return;if(playing)stop();const d=JSON.parse(snap);state.songs=d.songs;state.samples=d.samples||{};state.credits=d.credits||{};state.vol=d.vol||{};state.instruments=d.instruments||null;applyInst(state.instruments);instDirty=false;bufs={};if(ctx)Object.keys(state.samples).forEach(loadBuf);hist=[];isDirty=false;samplesDirty=false;deleted.clear();clamp();applyGains();render();setStatus('Se deshicieron todos los cambios')}
@@ -685,6 +697,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.lang){try{localStorage.setItem('laperku-lang',t.dataset.lang)}catch(x){}renderLang();if(window.LP_LANG)LP_LANG.set(t.dataset.lang);return}
  if(t.dataset.help){$('#helpBody').innerHTML=helpHTML();openModal('#helpModal',true);return}
  if(t.id==='copyTxt'){openMenu(false);if(state.songs.length)copySong();return}
+ if(t.id==='histBtn'){openHistory();return}
+ if(t.dataset.hver){restoreVersion(+t.dataset.hver);return}
  if(t.id==='importTxt'){openMenu(false);if(!isAdmin||!state.songs.length)return;$('#impErr').textContent='';$('#impText').value='';openModal('#impModal',true);return}
  if(t.id==='impApply'){const v=$('#impText').value;if(!v.trim()){$('#impErr').textContent='Pega primero el texto';return}try{if(!editing)setEditing(true);const ch=applySongText(v);closeModals();setStatus(ch.length?'Importado ('+ch.join(' · ')+'). Revisa y dale a Guardar':'El texto no cambia nada de la canción')}catch(e){$('#impErr').textContent=e.message}return}
  if(t.dataset.urm!==undefined){const u=users[+t.dataset.urm];if(!u)return;if(me&&u.username===me.name){umsg('No puedes quitarte a ti mismo');return}if(!canTouch(u)){umsg('No tienes permiso para quitar a este usuario');return}if(u.role==='admin'&&users.filter(x=>x.role==='admin').length<2){umsg('Tiene que quedar al menos un admin');return}

@@ -71,6 +71,7 @@
     <label class="edname">Nombre de la canción<input id="songName" type="text"></label>
     <label class="soonchk"><input type="checkbox" id="songSoon"><span>Próximamente: solo la ven y abren los directores</span></label>
     <div class="edtxt"><button type="button" class="btn" id="copyTxt">Copiar en texto</button><button type="button" class="btn" id="importTxt">Importar texto</button></div>
+    <div class="lastedit"><span id="lastEdit"></span><button type="button" class="linkbtn" id="histBtn">Versiones anteriores</button></div>
   </div>
   <select id="songSel" hidden aria-hidden="true" tabindex="-1"></select>
 </section>
@@ -159,6 +160,14 @@
       <button type="submit" class="newsong" id="pwSave">Guardar contraseña</button>
       <button type="button" class="linkbtn" id="pwOut" hidden>Salir</button>
     </form>
+  </div>
+</div>
+<div class="modal" id="histModal" hidden>
+  <div class="mback" data-mclose></div>
+  <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+    <div class="mhead"><h2 id="histTitle">Versiones anteriores</h2><button type="button" class="dclose" data-mclose aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></div>
+    <p class="imphelp">Se guardan las últimas 20 versiones de cada canción. Al recuperar una, se carga en el editor: no cambia nada para el grupo hasta que pulses Guardar.</p>
+    <div id="histList" class="histlist"></div>
   </div>
 </div>
 <div class="modal" id="impModal" hidden>
