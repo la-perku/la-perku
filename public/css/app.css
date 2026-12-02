@@ -1127,3 +1127,5 @@ input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px s
 .urow.pending .uwho b,.urow.pending .uwho span{color:#8a8a86!important}
 .urow.pending{opacity:.72}
 .urow.pending.open{opacity:1}
+/* v77 · Aplicar (sons) en verd */
+.v-sounds .btn.primary,.v-users .btn.primary,.v-me .btn.primary{background:#CFDB8C!important;color:#262626!important;border-color:#CFDB8C!important}
