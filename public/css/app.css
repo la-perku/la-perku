@@ -1136,3 +1136,8 @@ input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px s
 .pconly{display:none}
 @media(hover:hover) and (pointer:fine){.pconly{display:block}}
 .pchead{font-weight:500;margin:12px 0 4px}
+/* v81 · feedback en seleccionar cançó */
+.scard{transition:filter .15s ease,transform .15s ease}
+@media(hover:hover){.scard:hover{filter:brightness(1.06)}}
+.scard:active,.scard.pressed{filter:brightness(.88);transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){.scard,.scard:active{transition:none;transform:none}}
