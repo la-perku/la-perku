@@ -1141,3 +1141,10 @@ input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px s
 @media(hover:hover){.scard:hover{filter:brightness(1.06)}}
 .scard:active,.scard.pressed{filter:brightness(.88);transform:scale(.985)}
 @media(prefers-reduced-motion:reduce){.scard,.scard:active{transition:none;transform:none}}
+
+/* v82 · historial de sons */
+.shist{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;opacity:.75;margin-top:2px}
+.shlist{flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.hbtns{display:flex;gap:6px}
+.hbtns .btn{min-height:34px;padding:0 12px}
+.st .shist,.st .shlist{grid-column:1/-1}
