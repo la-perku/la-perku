@@ -1148,3 +1148,11 @@ input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:2px s
 .hbtns{display:flex;gap:6px}
 .hbtns .btn{min-height:34px;padding:0 12px}
 .st .shist,.st .shlist{grid-column:1/-1}
+
+/* v83 · Anteriors amb contorn, mida a l'esquerra */
+.st .sbtns .obtn{background:transparent!important;border:1px solid currentColor!important;text-decoration:none!important}
+.st .sz{grid-column:1/-1;justify-self:start;text-align:left;color:#9a9a95!important;opacity:1!important}
+.st{grid-template-columns:auto 1fr!important}
+.st .sbtns{justify-self:end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+@media(max-width:480px){.st .sbtns button,.st .sbtns label{padding:0 10px!important;font-size:13px!important}}
+@media(max-width:420px){.st .sbtns{gap:4px}.st .sbtns button,.st .sbtns label{padding:0 8px!important;font-size:12.5px!important}.st .lbl{font-size:14px}}
