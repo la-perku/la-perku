@@ -436,7 +436,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='89';
+const APPV='90';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation']);
@@ -959,6 +959,49 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.goev){ag.tab='bolos';ag.open=t.dataset.goev;renderAgenda();agPeople(t.dataset.goev);return}
 });
 document.addEventListener('input',e=>{const a=e.target.dataset&&e.target.dataset.agf;if(a&&ag.form){ag.form[a]=e.target.value;return}const n=e.target.dataset&&e.target.dataset.agn;if(n&&ag.nform)ag.nform[n]=e.target.value});
+/* ---------- formación ---------- */
+const fv={eid:null,pos:{},inst:{},dirty:false,sel:null,drag:null};
+function fvEvent(){return ag.events.find(e=>e.id===fv.eid)}
+function fvPeople(){const L=ag.people[fv.eid]||[];return L.filter(p=>p.status==='yes'||p.status==='maybe'||fv.pos[p.user_id])}
+function fvInst(p){return fv.inst[p.user_id]!=null?fv.inst[p.user_id]:(p.instrument||'')}
+function fvInstObj(id){return INST.find(i=>i.id===id)}
+function fvAuto(){const P=fvPeople().filter(p=>p.status==='yes'||fv.pos[p.user_id]);const order=INST.map(i=>i.id).concat(['']);const rows=order.map(id=>P.filter(p=>fvInst(p)===id)).filter(r=>r.length);
+ fv.pos={};const n=rows.length;rows.forEach((r,ri)=>{const y=n===1?.5:.1+ri*(.8/(n-1));r.forEach((p,k)=>{fv.pos[p.user_id]={x:r.length===1?.5:.1+k*(.8/(r.length-1)),y}})});fv.dirty=true;renderFormation()}
+async function openFormation(eid){fv.eid=eid;const e=fvEvent();if(!e)return;const f=e.formation||{};fv.pos=JSON.parse(JSON.stringify(f.pos||{}));fv.inst=JSON.parse(JSON.stringify(f.inst||{}));fv.dirty=false;fv.sel=null;
+ $('#formView').hidden=false;document.body.classList.add('fv-open');renderFormation();if(!ag.people[eid])await agPeople(eid);if(!Object.keys(fv.pos).length&&isGigman()){fvAuto();fv.dirty=false}renderFormation()}
+function closeFormation(){if(fv.dirty&&isGigman()){const b=$('[data-fvclose]');if(!b.dataset.armed){b.dataset.armed=1;setStatus('Tienes cambios sin guardar en la formación: toca × otra vez para salir sin guardar');setTimeout(()=>{delete b.dataset.armed},3000);return}}$('#formView').hidden=true;document.body.classList.remove('fv-open');$('#fvMenu').hidden=true;fv.eid=null}
+function renderFormation(){if(!fv.eid)return;const e=fvEvent(),ed=isGigman(),d=new Date(e.starts_at);$('#fvT').textContent='Formación · '+e.title;$('#fvSub').textContent=agDate(d,{weekday:'short',day:'numeric',month:'short'})+' · '+agTime(d)+(e.place?' · '+e.place:'');
+ $('#fvSave').hidden=!ed;$('#fvSave').disabled=!fv.dirty;
+ const P=fvPeople(),placed=P.filter(p=>fv.pos[p.user_id]),un=P.filter(p=>!fv.pos[p.user_id]);
+ const cnt={};placed.forEach(p=>{const k=fvInst(p);cnt[k]=(cnt[k]||0)+1});
+ $('#fvLegend').innerHTML=Object.keys(cnt).map(k=>{const i=fvInstObj(k);return `<span class="fvl"><i style="background:${i?i.color:'#999'}"></i>${esc(i?i.name:'Sin instrumento')} ${cnt[k]}</span>`}).join('')||'<span class="fvl">Nadie colocado todavía</span>';
+ $('#fvStage').innerHTML=placed.map(p=>{const q=fv.pos[p.user_id],i=fvInstObj(fvInst(p)),mine=me&&p.user_id===me.id,changed=fv.inst[p.user_id]!=null&&fv.inst[p.user_id]!==(p.instrument||'');
+  return `<button type="button" class="fvtok${mine?' mine':''}${p.status==='maybe'?' maybe':''}${fv.sel===p.user_id?' sel':''}" data-fvp="${p.user_id}" style="left:${(q.x*100).toFixed(2)}%;top:${(q.y*100).toFixed(2)}%;--c:${i?i.color:'#888'}" aria-label="${esc(p.label)}${i?', '+esc(i.name):''}"><span class="fvdot">${esc(i?i.short:'?')}${changed?'<em>•</em>':''}</span><span class="fvname">${esc(p.label)}</span></button>`}).join('');
+ let b='';if(!ag.people[fv.eid])b='<p class="note">Cargando…</p>';
+ else{if(ed){b+=`<div class="fvacts"><button type="button" class="btn" data-fvauto="1">Colocar automáticamente</button></div>`;
+   if(un.length)b+=`<p class="fvunt">Sin colocar (toca para añadir):</p><div class="fvun">${un.map(p=>`<button type="button" class="fvchip${p.status==='maybe'?' maybe':''}" data-fvadd="${p.user_id}">${esc(p.label)}</button>`).join('')}</div>`;
+   b+='<p class="note fvhelp">Arrastra a cada persona a su sitio. Toca a alguien para cambiarle el instrumento solo para este bolo. Con borde discontinuo: dijo «quizás».</p>'}
+  else if(!placed.length)b='<p class="note">Las jefas todavía no han preparado la formación de este bolo.</p>'}
+ $('#fvBottom').innerHTML=b}
+function fvMenu(uid,el){const p=(ag.people[fv.eid]||[]).find(x=>x.user_id===uid),m=$('#fvMenu');if(!p)return;fv.sel=uid;const cur0=fvInst(p);
+ m.innerHTML=`<p class="fvmt">${esc(p.label)}</p><div class="chipopts">${INST.map(i=>`<button type="button" data-fvinst="${i.id}" class="${cur0===i.id?'on':''}" aria-pressed="${cur0===i.id}">${esc(i.name)}</button>`).join('')}</div>${p.instrument?`<p class="fvmh">Su instrumento habitual: ${esc((fvInstObj(p.instrument)||{}).name||p.instrument)}</p>`:''}<div class="fvmacts"><button type="button" class="btn" data-fvrm="1">Quitar de la formación</button><button type="button" class="btn" data-fvmclose="1">Listo</button></div>`;
+ m.hidden=false;renderFormation()}
+async function saveFormation(){if(!isGigman())return;const e=fvEvent(),f={pos:fv.pos,inst:fv.inst};try{const r=await sb.from('events').update({formation:f}).eq('id',fv.eid);if(r.error)throw r.error;e.formation=f;fv.dirty=false;renderFormation();setStatus('Formación guardada')}catch(x){setStatus('No se pudo guardar la formación')}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.form){openFormation(t.dataset.form);return}
+ if(!fv.eid)return;
+ if(t.dataset.fvclose){closeFormation();return}
+ if(t.id==='fvSave'){saveFormation();return}
+ if(t.dataset.fvauto){fvAuto();return}
+ if(t.dataset.fvadd){fv.pos[t.dataset.fvadd]={x:.5,y:.5};fv.dirty=true;renderFormation();return}
+ if(t.dataset.fvp&&isGigman()){if(fv.moved){fv.moved=false;return}fvMenu(t.dataset.fvp,t);return}
+ if(t.dataset.fvinst){const p=(ag.people[fv.eid]||[]).find(x=>x.user_id===fv.sel);if(p){if(t.dataset.fvinst===(p.instrument||''))delete fv.inst[fv.sel];else fv.inst[fv.sel]=t.dataset.fvinst;fv.dirty=true;fvMenu(fv.sel,null)}return}
+ if(t.dataset.fvrm){delete fv.pos[fv.sel];delete fv.inst[fv.sel];fv.sel=null;fv.dirty=true;$('#fvMenu').hidden=true;renderFormation();return}
+ if(t.dataset.fvmclose){fv.sel=null;$('#fvMenu').hidden=true;renderFormation();return}
+});
+document.addEventListener('pointerdown',e=>{if(!fv.eid||!isGigman())return;const t=e.target.closest&&e.target.closest('.fvtok');if(!t)return;const st=$('#fvStage').getBoundingClientRect();fv.drag={uid:t.dataset.fvp,x0:e.clientX,y0:e.clientY,st,el:t,moved:false};fv.moved=false;try{t.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{const d=fv.drag;if(!d)return;if(!d.moved&&Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<6)return;d.moved=true;e.preventDefault();const x=Math.min(1,Math.max(0,(e.clientX-d.st.left)/d.st.width)),y=Math.min(1,Math.max(0,(e.clientY-d.st.top)/d.st.height));fv.pos[d.uid]={x:+x.toFixed(4),y:+y.toFixed(4)};d.el.style.left=(x*100)+'%';d.el.style.top=(y*100)+'%'},{passive:false});
+document.addEventListener('pointerup',()=>{const d=fv.drag;if(!d)return;fv.drag=null;if(d.moved){fv.moved=true;fv.dirty=true;renderFormation();setTimeout(()=>{fv.moved=false},50)}});
 updVer();
 boot().finally(()=>document.body.classList.remove('booting'));
 
