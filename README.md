@@ -85,7 +85,8 @@ Ejecuta una vez `supabase/roles.sql` en el SQL Editor de Supabase. Añade los ro
 | Entorno | Rama | Dirección |
 |---|---|---|
 | **PRO** (oficial) | `main` | https://la-perku.github.io/la-perku/ |
-| **PRE** (pruebas) | `pre` | https://la-perku.laperku.workers.dev |
+| **PRE** (pruebas) | `pre` | https://pre-la-perku.laperku.workers.dev |
+| Copia de PRO | `main` | https://la-perku.laperku.workers.dev |
 
 - Los cambios se suben primero a `pre`. En PRE se ve un distintivo rojo **PRE** arriba.
 - Cuando están probados, se pasan a PRO fusionando `pre` en `main`.

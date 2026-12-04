@@ -417,7 +417,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='84';
+const APPV='85';
 const ENV=/(^|\.)workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)?'pre':'pro';
 if(ENV==='pre'){document.documentElement.classList.add('env-pre');document.title='La Perku · PRE';addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.className='envbadge';b.setAttribute('data-notr','');b.textContent='PRE';b.title='Entorno de pruebas: comparte los datos con la app oficial';document.body.appendChild(b)})};
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
