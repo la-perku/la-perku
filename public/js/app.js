@@ -37,9 +37,9 @@ const CK='laperku-cache';
 let sb=null;
 try{if(window.supabase&&CFG.url&&CFG.anonKey&&!/TU[-_]/.test(CFG.url+CFG.anonKey))sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'laperku-auth'}})}catch(e){}
 function setNet(off){$('#net').hidden=!off}
-const VIEWS={lib:'',songs:'cancion',sounds:'sonidos',users:'usuarios',me:'perfil'};
-const TABI={lib:0,songs:0,sounds:1,users:2,me:3};let songOpen=false;
-function go(v,fromHash){if(!VIEWS.hasOwnProperty(v))v='lib';if(v==='lib')setTimeout(renderLib,0);if(v==='songs'&&!state.songs.length)v='lib';if(v==='sounds'&&!isAdmin)v='lib';if(v==='users'&&!canUsers)v='lib';if(v!=='songs'&&v!=='lib'&&playing)stop();if(v==='songs'&&document.body.dataset.view==='lib'&&playing&&false)stop();closeSheet();
+const VIEWS={lib:'',songs:'cancion',agenda:'agenda',sounds:'sonidos',users:'usuarios',me:'perfil'};
+const TABI={lib:0,songs:0,agenda:1,sounds:2,users:3,me:4};let songOpen=false;
+function go(v,fromHash){if(!VIEWS.hasOwnProperty(v))v='lib';if(v==='lib')setTimeout(renderLib,0);if(v==='songs'&&!state.songs.length)v='lib';if(v==='sounds'&&!isAdmin)v='lib';if(v==='users'&&!canUsers)v='lib';if(v==='agenda'&&!feat('calendar'))v='lib';if(v==='agenda')setTimeout(()=>{renderAgenda();loadAgenda()},0);if(v!=='songs'&&v!=='lib'&&playing)stop();if(v==='songs'&&document.body.dataset.view==='lib'&&playing&&false)stop();closeSheet();
  const prev=document.body.dataset.view||'lib';if(prev!==v){const d=TABI[v]-TABI[prev]||(v==='songs'?1:prev==='songs'&&v==='lib'?-1:0);document.body.classList.remove('slide-l','slide-r');void document.body.offsetWidth;if(d)document.body.classList.add(d>0?'slide-r':'slide-l');clearTimeout(go.t);go.t=setTimeout(()=>document.body.classList.remove('slide-l','slide-r'),320)}
  if(v==='songs')songOpen=true;else if(v==='lib')songOpen=false;
  document.body.dataset.view=v;document.querySelectorAll('.tab').forEach(b=>{const on=TABI[b.dataset.tab]===TABI[v];b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -82,9 +82,9 @@ async function load(){
  if(s.error)throw s.error;if(t.error)throw t.error;
  const set=Object.fromEntries(t.data.map(r=>[r.key,r.value]));
  useData({songs:s.data.map(r=>Object.assign({id:r.id,name:r.name},r.data)),samples:set.samples,credits:set.credits,vol:set.vol,instruments:set.instruments});
- writeCache();setNet(false);loadEditors();loadSndChanges();
+ writeCache();setNet(false);loadEditors();loadSndChanges();loadAgenda();
 }
-function enter(){editing=false;document.body.classList.remove('editing');document.body.dataset.view='lib';setTimeout(fromHash,0);isAdmin=me.role==='admin'||me.role==='director';canUsers=me.role==='admin'||me.role==='jefa';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);document.body.classList.toggle('can-users',canUsers);document.body.classList.toggle('is-root',me.role==='admin');renderMe();$('#editBtn').setAttribute('aria-pressed','false');$('#editLbl').textContent='Editar';render();if(canUsers)loadUsers()}
+function enter(){editing=false;document.body.classList.remove('editing');document.body.dataset.view='lib';setTimeout(fromHash,0);isAdmin=me.role==='admin'||me.role==='director';canUsers=me.role==='admin'||me.role==='jefa';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);document.body.classList.toggle('can-users',canUsers);document.body.classList.toggle('is-root',me.role==='admin');document.body.classList.toggle('has-cal',feat('calendar'));renderMe();$('#editBtn').setAttribute('aria-pressed','false');$('#editLbl').textContent='Editar';render();if(canUsers)loadUsers()}
 function renderLang(){let l='ca';try{l=localStorage.getItem('laperku-lang')||'ca'}catch(e){}document.querySelectorAll('[data-lang]').forEach(b=>{b.classList.toggle('on',b.dataset.lang===l);b.setAttribute('aria-pressed',b.dataset.lang===l)})}
 function renderMe(){if(!me)return;renderLang();updVer();$('#meBig').textContent=ini(myName());$('#meName').textContent=myName();$('#meUser').textContent='@'+me.name;$('#meRole').textContent=ROLE[me.role]||me.role;$('#meInst').textContent=instName(me.instrument)}
 async function membership(){const {data,error}=await tmo(sb.rpc('claim_membership'),5000);if(error)throw error;return data}
@@ -436,7 +436,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='87';
+const APPV='89';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation']);
@@ -831,7 +831,7 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{local
  const hscroll=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return true}return false};
  document.addEventListener('touchstart',e=>{const t=e.target;ok=!!(me&&e.touches.length===1&&!editing&&!t.closest('.scroll,.tabs,.sectools,.pal,input,textarea,select,.modal:not([hidden]),.tabbar,.pkparts,[type=range],.qbar')&&!hscroll(t));if(!ok)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6||Date.now()-st>700)return;
-  const order=['lib','sounds','users','me'].filter(v=>v==='sounds'?isAdmin:v==='users'?canUsers:true);let v=document.body.dataset.view;if(v==='songs'){if(dx>0){go('lib');return}v='lib'}
+  const order=['lib','agenda','sounds','users','me'].filter(v=>v==='sounds'?isAdmin:v==='users'?canUsers:v==='agenda'?feat('calendar'):true);let v=document.body.dataset.view;if(v==='songs'){if(dx>0){go('lib');return}v='lib'}
   const i=order.indexOf(v),j=i+(dx<0?1:-1);if(i>=0&&j>=0&&j<order.length)go(order[j])},{passive:true});}
 {let drag=null;const fr=(bar,x)=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(x-r.left)/r.width))};
  document.addEventListener('pointerdown',e=>{const bar=e.target.closest('.qbar');if(!bar)return;e.preventDefault();const k=+bar.dataset.k;if(k!==cur.song){if(playing)stop();resumeAt=null;cur.song=k;cur.sec=0;speed='normal';customBpm=null;setPick([]);renderLib()}const b=document.querySelector(`.qbar[data-k="${k}"]`)||bar;drag=b;try{b.setPointerCapture(e.pointerId)}catch(x){}const f=fr(b,e.clientX);b.querySelector('i').style.width=f*100+'%'});
@@ -850,6 +850,116 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 function updVer(){const v=$('#dVer');if(v)v.textContent=(me&&me.role==='admin'&&BETA.size?'Versión 1.1 · pruebas':'Versión 1.0')+' ('+APPV+')'}
+/* ---------- agenda ---------- */
+/* La Perku · agenda de bolos, avisos y formación.
+   Usa las variables globales de app.js (sb, me, $, esc, feat, INST, go…). */
+const ag={events:[],att:{},notices:[],reads:new Set(),people:{},err:null,loaded:false,tab:'bolos',open:null,form:null,nform:null,showPast:false,prompted:false};
+const AGL=()=>(window.LP_LANG&&LP_LANG.get()==='ca')?'ca-ES':'es-ES';
+function isGigman(){return !!me&&['admin','jefa','director'].includes(me.role)}
+function agDate(d,o){try{return new Date(d).toLocaleDateString(AGL(),o)}catch(e){return ''}}
+function agTime(d){try{return new Date(d).toLocaleTimeString(AGL(),{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function agUpcoming(){const now=Date.now()-3*3600e3;return ag.events.filter(e=>new Date(e.starts_at).getTime()>=now)}
+function agPast(){const now=Date.now()-3*3600e3;return ag.events.filter(e=>new Date(e.starts_at).getTime()<now).reverse()}
+function myStatus(eid){return ag.att[eid]&&ag.att[eid][me.id]}
+function agPending(){return me?agUpcoming().filter(e=>!myStatus(e.id)):[]}
+function agUnread(){return ag.notices.filter(n=>!ag.reads.has(n.id)).length}
+
+async function loadAgenda(){
+ if(!sb||!me||!feat('calendar'))return;
+ try{
+  const since=new Date(Date.now()-90*864e5).toISOString();
+  const ev=await sb.from('events').select('id,title,starts_at,place,notes,formation,created_by').gte('starts_at',since).order('starts_at');
+  if(ev.error)throw ev.error;ag.events=ev.data||[];
+  const ids=ag.events.map(e=>e.id);ag.att={};
+  if(ids.length){const at=await sb.from('attendance').select('event_id,user_id,status').in('event_id',ids);if(at.error)throw at.error;(at.data||[]).forEach(a=>{(ag.att[a.event_id]=ag.att[a.event_id]||{})[a.user_id]=a.status})}
+  const no=await sb.from('notices').select('id,title,body,event_id,created_at').order('created_at',{ascending:false}).limit(60);if(no.error)throw no.error;ag.notices=no.data||[];
+  const rd=await sb.from('notice_reads').select('notice_id');ag.reads=new Set((rd.data||[]).map(r=>r.notice_id));
+  ag.err=null;
+ }catch(e){ag.err=/relation|does not exist|schema/i.test((e&&e.message)||'')?'sql':'net'}
+ ag.loaded=true;renderAgenda();agBadge();agPrompt();
+}
+function agBadge(){const b=$('#agBadge');if(!b)return;const n=agUnread()+agPending().length;b.textContent=n>9?'9+':n;b.hidden=!n}
+
+function rsvpBtns(e,cls){const s=myStatus(e.id),B=(v,t)=>`<button type="button" class="rsvp ${v}${s===v?' on':''}" data-rsvp="${v}" data-eid="${e.id}" aria-pressed="${s===v}">${t}</button>`;
+ return `<div class="rsvps ${cls||''}">${B('yes','Voy')}${B('maybe','Quizás')}${B('no','No voy')}</div>`}
+function counts(e){const a=Object.values(ag.att[e.id]||{});const c=v=>a.filter(x=>x===v).length;return `<span class="cnt yes">✓ ${c('yes')}</span><span class="cnt maybe">? ${c('maybe')}</span><span class="cnt no">✗ ${c('no')}</span>`}
+function evCard(e){const d=new Date(e.starts_at),open=ag.open===e.id,ppl=ag.people[e.id];
+ let h=`<article class="evcard${open?' open':''}"><button type="button" class="evhead" data-evopen="${e.id}" aria-expanded="${open}"><span class="evdate"><b>${d.getDate()}</b><span>${esc(agDate(d,{month:'short'}))}</span></span><span class="evmain"><b class="evt">${esc(e.title)}</b><span class="evsub">${esc(agDate(d,{weekday:'long'}))} · ${esc(agTime(d))}${e.place?' · '+esc(e.place):''}</span><span class="evcnt">${counts(e)}</span></span></button>${rsvpBtns(e)}`;
+ if(open){h+='<div class="evbody">';if(e.notes)h+=`<p class="evnotes">${esc(e.notes)}</p>`;
+  if(!ppl)h+='<p class="note">Cargando…</p>';else{const G=(st,t)=>{const L=ppl.filter(p=>(p.status||'none')===st);return L.length?`<div class="pgrp"><span class="pgt">${t} (${L.length})</span><span class="pnames">${L.map(p=>esc(p.label)).join(', ')}</span></div>`:''};h+=G('yes','Vienen')+G('maybe','Quizás')+G('no','No vienen')+G('none','Sin responder')}
+  h+='<div class="evacts">';if(feat('formation'))h+=`<button type="button" class="btn" data-form="${e.id}">${isGigman()?'Formación':'Ver formación'}</button>`;
+  if(isGigman())h+=`<button type="button" class="btn" data-evedit="${e.id}">Editar</button><button type="button" class="btn danger" data-evdel="${e.id}">Borrar</button>`;
+  h+='</div></div>'}
+ return h+'</article>'}
+function evForm(){const f=ag.form;return `<div class="agform"><label class="ufield">Nombre del bolo<input type="text" maxlength="80" data-agf="title" value="${esc(f.title)}" placeholder="Ej.: Fiesta mayor de Gràcia"></label>
+ <div class="agrow"><label class="ufield">Día<input type="date" data-agf="date" value="${esc(f.date)}"></label><label class="ufield">Hora<input type="time" data-agf="time" value="${esc(f.time)}"></label></div>
+ <label class="ufield">Lugar<input type="text" maxlength="120" data-agf="place" value="${esc(f.place)}"></label>
+ <label class="ufield">Notas<textarea rows="3" maxlength="1000" data-agf="notes">${esc(f.notes)}</textarea></label>
+ <div class="uacts"><button type="button" class="btn primary" data-evsave="1">${f.id?'Guardar':'Crear bolo'}</button><button type="button" class="btn" data-evcancel="1">Cancelar</button></div></div>`}
+function nForm(){const f=ag.nform;return `<div class="agform"><label class="ufield">Título<input type="text" maxlength="80" data-agn="title" value="${esc(f.title)}"></label><label class="ufield">Mensaje<textarea rows="3" maxlength="1000" data-agn="body">${esc(f.body)}</textarea></label>
+ <div class="uacts"><button type="button" class="btn primary" data-nsave="1">Enviar aviso</button><button type="button" class="btn" data-ncancel="1">Cancelar</button></div></div>`}
+
+function renderAgenda(){const box=$('#agBox');if(!box)return;if(!feat('calendar')){box.innerHTML='';return}
+ const un=agUnread();let h=`<div class="agseg" role="tablist"><button type="button" role="tab" data-agtab="bolos" aria-selected="${ag.tab==='bolos'}" class="${ag.tab==='bolos'?'on':''}">Bolos</button><button type="button" role="tab" data-agtab="avisos" aria-selected="${ag.tab==='avisos'}" class="${ag.tab==='avisos'?'on':''}">Avisos${un?` <b class="sbadge">${un}</b>`:''}</button></div>`;
+ if(!ag.loaded)h+='<p class="note">Cargando…</p>';
+ else if(ag.err)h+=`<p class="note">${ag.err==='sql'?'Falta ejecutar agenda.sql en Supabase.':'No se pudo cargar la agenda. Revisa la conexión.'}</p>`;
+ else if(ag.tab==='bolos'){
+  if(isGigman())h+=ag.form?evForm():'<button type="button" class="newsong agnew" data-evnew="1"><span class="addplus" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span>Nuevo bolo</button>';
+  const up=agUpcoming(),past=agPast();
+  h+=up.length?`<div class="evlist">${up.map(evCard).join('')}</div>`:'<p class="note">No hay bolos próximos.</p>';
+  if(past.length){h+=`<button type="button" class="linkbtn agpast" data-agpast="1">${ag.showPast?'Ocultar bolos anteriores':'Ver bolos anteriores ('+past.length+')'}</button>`;if(ag.showPast)h+=`<div class="evlist past">${past.map(evCard).join('')}</div>`}
+ }else{
+  if(isGigman())h+=ag.nform?nForm():'<button type="button" class="newsong agnew" data-nnew="1"><span class="addplus" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span>Nuevo aviso</button>';
+  h+=ag.notices.length?`<div class="nlist">${ag.notices.map(n=>`<article class="ncard${ag.reads.has(n.id)?'':' unread'}"><div class="nhead"><b>${esc(n.title)}</b><span>${esc(agDate(n.created_at,{day:'numeric',month:'short'}))}</span></div>${n.body?`<p>${esc(n.body)}</p>`:''}${n.event_id&&ag.events.some(e=>e.id===n.event_id)?`<button type="button" class="linkbtn" data-goev="${n.event_id}">Ver bolo</button>`:''}${isGigman()?`<button type="button" class="linkbtn ndel" data-ndel="${n.id}">Borrar</button>`:''}</article>`).join('')}</div>`:'<p class="note">No hay avisos.</p>';
+ }
+ box.innerHTML=h}
+
+async function agMarkRead(){const un=ag.notices.filter(n=>!ag.reads.has(n.id));if(!un.length||!sb)return;try{const r=await sb.from('notice_reads').upsert(un.map(n=>({notice_id:n.id,user_id:me.id})),{onConflict:'notice_id,user_id',ignoreDuplicates:true});if(!r.error){un.forEach(n=>ag.reads.add(n.id));agBadge()}}catch(e){}}
+async function agPeople(eid){try{const r=await sb.rpc('event_people',{eid});if(r.error)throw r.error;ag.people[eid]=r.data||[]}catch(e){ag.people[eid]=[]}renderAgenda();if(window.renderFormation)renderFormation()}
+async function agRsvp(eid,v){if(!sb||!me)return;const prev=myStatus(eid);(ag.att[eid]=ag.att[eid]||{})[me.id]=v;renderAgenda();agBadge();
+ try{const r=await sb.from('attendance').upsert({event_id:eid,user_id:me.id,status:v,updated_at:new Date().toISOString()},{onConflict:'event_id,user_id'});if(r.error)throw r.error;if(ag.people[eid])agPeople(eid)}
+ catch(e){if(prev)ag.att[eid][me.id]=prev;else delete ag.att[eid][me.id];renderAgenda();agBadge();setStatus('No se pudo guardar tu respuesta')}}
+function pad2(n){return String(n).padStart(2,'0')}
+function agEdit(e){if(e){const d=new Date(e.starts_at);ag.form={id:e.id,title:e.title,date:`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`,time:`${pad2(d.getHours())}:${pad2(d.getMinutes())}`,place:e.place||'',notes:e.notes||''}}else ag.form={title:'',date:'',time:'18:00',place:'',notes:''};ag.tab='bolos';renderAgenda();const i=document.querySelector('[data-agf="title"]');i&&i.focus()}
+async function agSave(){const f=ag.form;if(!f.title.trim()||!f.date){setStatus('Pon al menos el nombre y el día del bolo');return}
+ const starts=new Date(f.date+'T'+(f.time||'00:00')).toISOString(),row={title:f.title.trim(),starts_at:starts,place:f.place.trim(),notes:f.notes.trim()};
+ try{if(f.id){const r=await sb.from('events').update(row).eq('id',f.id);if(r.error)throw r.error}
+  else{const r=await sb.from('events').insert(row).select('id').single();if(r.error)throw r.error;
+   const d=new Date(starts);await sb.from('notices').insert({title:'Nuevo bolo: '+row.title,body:agDate(d,{weekday:'long',day:'numeric',month:'long'})+' · '+agTime(d)+(row.place?' · '+row.place:'')+'. Confirma si vienes.',event_id:r.data.id})}
+  ag.form=null;await loadAgenda();setStatus(f.id?'Bolo guardado':'Bolo creado y aviso enviado')}
+ catch(e){setStatus('No se pudo guardar el bolo: '+((e&&e.message)||''))}}
+async function agDel(eid){try{const r=await sb.from('events').delete().eq('id',eid);if(r.error)throw r.error;ag.open=null;await loadAgenda();setStatus('Bolo borrado')}catch(e){setStatus('No se pudo borrar el bolo')}}
+async function agNotice(){const f=ag.nform;if(!f.title.trim()){setStatus('Pon un título al aviso');return}
+ try{const r=await sb.from('notices').insert({title:f.title.trim(),body:f.body.trim()});if(r.error)throw r.error;ag.nform=null;await loadAgenda();setStatus('Aviso enviado')}catch(e){setStatus('No se pudo enviar el aviso')}}
+async function agNoticeDel(id){try{const r=await sb.from('notices').delete().eq('id',id);if(r.error)throw r.error;await loadAgenda()}catch(e){setStatus('No se pudo borrar el aviso')}}
+
+/* Pantalla completa: bolos sin confirmar al abrir la app */
+function agPrompt(){if(ag.prompted||!feat('calendar'))return;let snooze=false;try{snooze=sessionStorage.getItem('laperku-agsnooze')==='1'}catch(e){}if(snooze)return;
+ const p=agPending()[0],box=$('#agPrompt');if(!p||!box){if(box)box.hidden=true;return}
+ const d=new Date(p.starts_at),n=agPending().length;
+ box.innerHTML=`<div class="agpcard" role="dialog" aria-modal="true" aria-labelledby="agpT"><p class="agpk">Te falta confirmar${n>1?` · 1 de ${n}`:''}</p><h2 id="agpT">${esc(p.title)}</h2><p class="agpd">${esc(agDate(d,{weekday:'long',day:'numeric',month:'long'}))} · ${esc(agTime(d))}</p>${p.place?`<p class="agpd">${esc(p.place)}</p>`:''}${p.notes?`<p class="agpn">${esc(p.notes)}</p>`:''}<p class="agpq">¿Vienes?</p>${rsvpBtns(p,'big')}<button type="button" class="linkbtn" data-agsnooze="1">Ahora no</button></div>`;
+ box.hidden=false;document.body.classList.add('agp-open');const f=box.querySelector('.rsvp');f&&f.focus()}
+function agPromptClose(all){const box=$('#agPrompt');if(box)box.hidden=true;document.body.classList.remove('agp-open');if(all){ag.prompted=true;try{sessionStorage.setItem('laperku-agsnooze','1')}catch(e){}}}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.rsvp){const inPrompt=!!t.closest('#agPrompt');agRsvp(t.dataset.eid,t.dataset.rsvp).then(()=>{if(inPrompt){if(agPending().length)agPrompt();else agPromptClose(true)}});return}
+ if(t.dataset.agsnooze){agPromptClose(true);return}
+ if(t.dataset.agtab){ag.tab=t.dataset.agtab;renderAgenda();if(ag.tab==='avisos')agMarkRead();return}
+ if(t.dataset.evopen){const id=t.dataset.evopen;ag.open=ag.open===id?null:id;renderAgenda();if(ag.open)agPeople(id);return}
+ if(t.dataset.evnew){agEdit(null);return}
+ if(t.dataset.evedit){agEdit(ag.events.find(x=>x.id===t.dataset.evedit));return}
+ if(t.dataset.evcancel){ag.form=null;renderAgenda();return}
+ if(t.dataset.evsave){agSave();return}
+ if(t.dataset.evdel){confirm2(t,()=>agDel(t.dataset.evdel));return}
+ if(t.dataset.agpast){ag.showPast=!ag.showPast;renderAgenda();return}
+ if(t.dataset.nnew){ag.nform={title:'',body:''};renderAgenda();const i=document.querySelector('[data-agn="title"]');i&&i.focus();return}
+ if(t.dataset.ncancel){ag.nform=null;renderAgenda();return}
+ if(t.dataset.nsave){agNotice();return}
+ if(t.dataset.ndel){confirm2(t,()=>agNoticeDel(t.dataset.ndel));return}
+ if(t.dataset.goev){ag.tab='bolos';ag.open=t.dataset.goev;renderAgenda();agPeople(t.dataset.goev);return}
+});
+document.addEventListener('input',e=>{const a=e.target.dataset&&e.target.dataset.agf;if(a&&ag.form){ag.form[a]=e.target.value;return}const n=e.target.dataset&&e.target.dataset.agn;if(n&&ag.nform)ag.nform[n]=e.target.value});
 updVer();
 boot().finally(()=>document.body.classList.remove('booting'));
+
 }
