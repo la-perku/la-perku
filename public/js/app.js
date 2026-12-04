@@ -417,7 +417,9 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='83';
+const APPV='84';
+const ENV=/(^|\.)workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)?'pre':'pro';
+if(ENV==='pre'){document.documentElement.classList.add('env-pre');document.title='La Perku · PRE';addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.className='envbadge';b.setAttribute('data-notr','');b.textContent='PRE';b.title='Entorno de pruebas: comparte los datos con la app oficial';document.body.appendChild(b)})};
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
  $('#pwModal').dataset.forced=forced?'1':'';$('#pwX').hidden=!!forced;$('#pwOut').hidden=!forced;openModal('#pwModal',true)}
@@ -825,6 +827,6 @@ window.addEventListener('online',()=>{if(me&&!isDirty)load().then(render).catch(
 window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
-{const v=$('#dVer');if(v)v.textContent='Versión '+APPV}
+{const v=$('#dVer');if(v)v.textContent='Versión '+APPV+(ENV==='pre'?' · PRE':'')}
 boot().finally(()=>document.body.classList.remove('booting'));
 }
