@@ -18,7 +18,7 @@
 <body class="booting">
 <div class="bootspin" role="status" aria-label="Cargando"><span></span></div>
 <div id="app">
-<div id="colMenu" class="colmenu" role="menu" hidden><button type="button" role="menuitem" data-col="play">▶ Reproducir desde aquí</button><button type="button" role="menuitem" data-col="before">Añadir silencio antes</button><button type="button" role="menuitem" data-col="after">Añadir silencio después</button><button type="button" role="menuitem" data-col="del" class="danger">Borrar esta columna</button></div>
+<div id="colMenu" class="colmenu" role="menu" hidden><button type="button" role="menuitem" data-col="play">▶ Reproducir desde aquí</button><button type="button" role="menuitem" data-col="la" class="loopit">⟲ Empezar bucle aquí</button><button type="button" role="menuitem" data-col="lb" class="loopit">⟲ Terminar bucle aquí</button><button type="button" role="menuitem" data-col="lx" class="loopit">Quitar bucle</button><button type="button" role="menuitem" data-col="before" class="editit">Añadir silencio antes</button><button type="button" role="menuitem" data-col="after" class="editit">Añadir silencio después</button><button type="button" role="menuitem" data-col="del" class="danger editit">Borrar esta columna</button></div>
 <div id="insMenu" class="colmenu" role="menu" hidden><button type="button" role="menuitem" data-im="solo">Escuchar solo este</button><button type="button" role="menuitem" data-im="copy">Copiar y pegar compases…</button></div>
 <div id="barPanel" class="barpanel" role="dialog" aria-modal="true" aria-labelledby="bpT" hidden><div class="bpcard">
  <p id="bpT" class="bpt"></p>
@@ -91,6 +91,7 @@
       <label class="pkrow pkhead pkchip" id="pickPanel"><input type="checkbox" id="pkFull" checked><span>Canción completa</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></label>
     </div>
     <div class="pkparts pickpanel"  id="pkParts" hidden></div>
+    <div class="looppill" id="loopPill" hidden><span id="loopTxt"></span><button type="button" id="loopX" aria-label="Quitar bucle">×</button></div>
   </div>
   <div class="pbar"><i id="prog"></i></div>
 </section>
