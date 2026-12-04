@@ -80,15 +80,7 @@ versión nueva.
 
 Ejecuta una vez `supabase/roles.sql` en el SQL Editor de Supabase. Añade los roles admin, director, jefa y músico, el nombre visible, el instrumento asignado y el cambio de contraseña obligatorio la primera vez.
 
-## Entornos
+## Funciones en pruebas
 
-| Entorno | Rama | Dirección |
-|---|---|---|
-| **PRO** (oficial) | `main` | https://la-perku.github.io/la-perku/ |
-| **PRE** (pruebas) | `pre` | https://pre-la-perku.laperku.workers.dev |
-| Copia de PRO | `main` | https://la-perku.laperku.workers.dev |
-
-- Los cambios se suben primero a `pre`. En PRE se ve un distintivo rojo **PRE** arriba.
-- Cuando están probados, se pasan a PRO fusionando `pre` en `main`.
-- Los dos entornos usan **la misma base de datos**: lo que se guarda en PRE cambia los datos reales.
-- Los SQL nuevos afectan a los dos a la vez, así que tienen que ser compatibles con la versión de PRO.
+Las funciones nuevas pueden salir primero solo para el rol **admin** (lista `BETA` en `public/js/app.js`).
+Cuando están probadas, se quitan de esa lista y pasan a verlas todos.
