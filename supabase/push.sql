@@ -20,3 +20,4 @@ drop policy if exists "cada uno actualiza su suscripcion" on public.push_subs;
 create policy "cada uno actualiza su suscripcion" on public.push_subs for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists "cada uno borra su suscripcion" on public.push_subs;
 create policy "cada uno borra su suscripcion" on public.push_subs for delete to authenticated using (user_id = auth.uid());
+alter table public.push_subs add column if not exists lang text not null default 'ca';

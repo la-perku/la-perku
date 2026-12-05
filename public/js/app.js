@@ -436,7 +436,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='96';
+const APPV='97';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation']);
@@ -850,7 +850,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=6;
+const VER_X=0,VER_B=7;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
@@ -933,7 +933,9 @@ async function agSave(){const f=ag.form;if(!f.title.trim()||!f.date){setStatus('
  if(f.deadline&&f.deadline>f.date){setStatus('La fecha límite tiene que ser antes del bolo');return}
  const tbd=f.tbd||!f.time;const starts=new Date(f.date+'T'+(tbd?'12:00':f.time)).toISOString(),row={title:f.title.trim(),starts_at:starts,place:f.place.trim(),notes:f.notes.trim(),time_tbd:tbd,deadline:f.deadline||null};
  const run=async r=>{if(f.id){const x=await sb.from('events').update(r).eq('id',f.id);if(x.error)throw x.error;return f.id}const x=await sb.from('events').insert(r).select('id').single();if(x.error)throw x.error;return x.data.id};
- try{let miss=false;try{await run(row)}catch(e){if(/time_tbd|deadline|column/.test((e&&e.message)||'')){delete row.time_tbd;delete row.deadline;await run(row);miss=true}else throw e}
+ const prev=f.id&&ag.events.find(x=>x.id===f.id),changed=!prev||new Date(prev.starts_at).getTime()!==new Date(row.starts_at).getTime()||['title','place','notes','time_tbd','deadline'].some(k=>String(prev[k]??'')!==String(row[k]??''));
+ try{let miss=false,id;try{id=await run(row)}catch(e){if(/time_tbd|deadline|column/.test((e&&e.message)||'')){delete row.time_tbd;delete row.deadline;id=await run(row);miss=true}else throw e}
+  if(!f.id)notify({type:'new_event',event_id:id});else if(changed)notify({type:'event_changed',event_id:id});
   ag.form=null;await loadAgenda();setStatus(miss?'Guardado, pero falta ejecutar el SQL nuevo de la agenda en Supabase':f.id?'Bolo guardado':'Bolo creado')}
  catch(e){setStatus('No se pudo guardar el bolo: '+((e&&e.message)||''))}}
 async function agDel(eid){try{const r=await sb.from('events').delete().eq('id',eid);if(r.error)throw r.error;ag.open=null;await loadAgenda();setStatus('Bolo borrado')}catch(e){setStatus('No se pudo borrar el bolo')}}
@@ -986,7 +988,7 @@ function renderFormation(){if(!fv.eid)return;const e=fvEvent(),ed=isGigman(),d=n
 function fvMenu(uid,el){const p=(ag.people[fv.eid]||[]).find(x=>x.user_id===uid),m=$('#fvMenu');if(!p)return;fv.sel=uid;const cur0=fvInst(p);
  m.innerHTML=`<p class="fvmt">${esc(p.label)}</p><div class="chipopts">${INST.map(i=>`<button type="button" data-fvinst="${i.id}" class="${cur0===i.id?'on':''}" aria-pressed="${cur0===i.id}">${esc(i.name)}</button>`).join('')}</div>${p.instrument?`<p class="fvmh">Su instrumento habitual: ${esc((fvInstObj(p.instrument)||{}).name||p.instrument)}</p>`:''}<div class="fvmacts"><button type="button" class="btn" data-fvrm="1">Quitar de la formación</button><button type="button" class="btn" data-fvmclose="1">Listo</button></div>`;
  m.hidden=false;renderFormation()}
-async function saveFormation(){if(!isGigman())return;const e=fvEvent(),f={pos:fv.pos,inst:fv.inst};try{const r=await sb.from('events').update({formation:f}).eq('id',fv.eid);if(r.error)throw r.error;e.formation=f;fv.dirty=false;renderFormation();setStatus('Formación guardada')}catch(x){setStatus('No se pudo guardar la formación')}}
+async function saveFormation(){if(!isGigman())return;const e=fvEvent(),f={pos:fv.pos,inst:fv.inst},old0=(e.formation&&e.formation.inst)||{},first=!e.formation||!Object.keys(e.formation.pos||{}).length,chg=[...new Set(Object.keys(old0).concat(Object.keys(fv.inst)))].filter(u=>(old0[u]||'')!==(fv.inst[u]||''));try{const r=await sb.from('events').update({formation:f}).eq('id',fv.eid);if(r.error)throw r.error;notify({type:'formation',event_id:fv.eid,first,changed:chg});e.formation=f;fv.dirty=false;renderFormation();setStatus('Formación guardada')}catch(x){setStatus('No se pudo guardar la formación')}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.form){openFormation(t.dataset.form);return}
  if(!fv.eid)return;
@@ -1004,12 +1006,13 @@ document.addEventListener('pointermove',e=>{const d=fv.drag;if(!d)return;if(!d.m
 document.addEventListener('pointerup',()=>{const d=fv.drag;if(!d)return;fv.drag=null;if(d.moved){fv.moved=true;fv.dirty=true;renderFormation();setTimeout(()=>{fv.moved=false},50)}});
 /* ---------- notificaciones push ---------- */
 const VAPID_PUBLIC='BFLjp3Tycyuowdx_4EgJK9PrAyuF7zsOFxoLZubH2-vH14Odf6bczXKTxpp562E7t2B5R7NP_XhnXA9ByD1kc6w';
+function notify(body){try{if(sb&&sb.functions)sb.functions.invoke('notify',{body}).catch(()=>{})}catch(e){}}
 function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
 function isIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
 async function pushState(){if(!pushSupported())return isIOS()&&!isStandalone()?'install':'unsupported';if(Notification.permission==='denied')return 'denied';try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s&&Notification.permission==='granted'?'on':'off'}catch(e){return 'off'}}
-async function pushSave(sub){const j=sub.toJSON();const r=await sb.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:me.id,ua:navigator.userAgent.slice(0,200),updated_at:new Date().toISOString()},{onConflict:'endpoint'});if(r.error)throw r.error}
+async function pushSave(sub){const j=sub.toJSON(),row={endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:me.id,ua:navigator.userAgent.slice(0,200),updated_at:new Date().toISOString(),lang:(window.LP_LANG&&LP_LANG.get())||'ca'};let r=await sb.from('push_subs').upsert(row,{onConflict:'endpoint'});if(r.error&&/lang/.test(r.error.message||'')){delete row.lang;r=await sb.from('push_subs').upsert(row,{onConflict:'endpoint'})}if(r.error)throw r.error}
 async function pushEnable(){try{const p=await Notification.requestPermission();if(p!=='granted'){setStatus(p==='denied'?'Has bloqueado las notificaciones: actívalas en los ajustes del navegador':'No se activaron las notificaciones');return false}
   const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});await pushSave(s);setStatus('Notificaciones activadas ✓');return true}
  catch(e){setStatus(/push_subs|relation/.test((e&&e.message)||'')?'Falta ejecutar el SQL de notificaciones en Supabase':'No se pudieron activar las notificaciones');return false}finally{renderPush()}}
