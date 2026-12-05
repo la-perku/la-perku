@@ -99,3 +99,31 @@ grant execute on function public.event_people(uuid) to authenticated;
 -- Hora sin definir y avisos solo para quienes van (diciembre 2026)
 alter table public.events add column if not exists time_tbd boolean not null default false;
 alter table public.notices add column if not exists only_going boolean not null default false;
+
+-- Fecha límite, cambios del bolo y de la formación (diciembre 2026)
+alter table public.events add column if not exists deadline date;
+alter table public.events add column if not exists updated_at timestamptz not null default now();
+alter table public.events add column if not exists formation_at timestamptz;
+
+create or replace function public.events_track_changes()
+returns trigger language plpgsql as $fn$
+begin
+  if tg_op = 'UPDATE' then
+    if (new.title, new.starts_at, new.place, new.notes, new.time_tbd, new.deadline)
+       is distinct from (old.title, old.starts_at, old.place, old.notes, old.time_tbd, old.deadline) then
+      new.updated_at := now();
+    else
+      new.updated_at := old.updated_at;
+    end if;
+    if new.formation is distinct from old.formation then
+      new.formation_at := now();
+    end if;
+  else
+    new.updated_at := now();
+    if new.formation is not null then new.formation_at := now(); end if;
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists events_track_changes on public.events;
+create trigger events_track_changes before insert or update on public.events
+  for each row execute function public.events_track_changes();
