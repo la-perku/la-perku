@@ -86,7 +86,7 @@ async function load(){
 }
 function enter(){editing=false;document.body.classList.remove('editing');document.body.dataset.view='lib';setTimeout(fromHash,0);isAdmin=me.role==='admin'||me.role==='director';canUsers=me.role==='admin'||me.role==='jefa';document.body.classList.add('in');document.body.classList.toggle('is-admin',isAdmin);document.body.classList.toggle('can-users',canUsers);document.body.classList.toggle('is-root',me.role==='admin');document.body.classList.toggle('has-cal',feat('calendar'));renderMe();$('#editBtn').setAttribute('aria-pressed','false');$('#editLbl').textContent='Editar';render();if(canUsers)loadUsers()}
 function renderLang(){let l='ca';try{l=localStorage.getItem('laperku-lang')||'ca'}catch(e){}document.querySelectorAll('[data-lang]').forEach(b=>{b.classList.toggle('on',b.dataset.lang===l);b.setAttribute('aria-pressed',b.dataset.lang===l)})}
-function renderMe(){if(!me)return;renderLang();updVer();$('#meBig').textContent=ini(myName());$('#meName').textContent=myName();$('#meUser').textContent='@'+me.name;$('#meRole').textContent=ROLE[me.role]||me.role;$('#meInst').textContent=instName(me.instrument)}
+function renderMe(){if(!me)return;renderLang();updVer();renderPush();$('#meBig').textContent=ini(myName());$('#meName').textContent=myName();$('#meUser').textContent='@'+me.name;$('#meRole').textContent=ROLE[me.role]||me.role;$('#meInst').textContent=instName(me.instrument)}
 async function membership(){const {data,error}=await tmo(sb.rpc('claim_membership'),5000);if(error)throw error;return data}
 async function startSession(user){
  let m;try{m=await membership()}catch(e){const c=readCache();if(c&&c.me&&c.me.id===user.id){me=c.me;useData(c);setNet(true);enter();setStatus('Sin conexión: usando la última copia guardada en este dispositivo');return true}throw e}
@@ -436,7 +436,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='95';
+const APPV='96';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation']);
@@ -850,7 +850,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=5;
+const VER_X=0,VER_B=6;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
@@ -885,7 +885,7 @@ async function loadAgenda(){
   if(ids.length){const at=await sb.from('attendance').select('event_id,user_id,status').in('event_id',ids);if(at.error)throw at.error;(at.data||[]).forEach(a=>{(ag.att[a.event_id]=ag.att[a.event_id]||{})[a.user_id]=a.status})}
   ag.err=null;
  }catch(e){ag.err=/relation|does not exist|schema/i.test((e&&e.message)||'')?'sql':'net'}
- ag.loaded=true;renderAgenda();agBadge();agPrompt();
+ ag.loaded=true;renderAgenda();agBadge();agPrompt();setTimeout(()=>{pushRefresh();pushAsk()},1500);
 }
 function agBadge(){const b=$('#agBadge');if(!b)return;const n=agUpcoming().filter(evAttention).length;b.textContent=n>9?'9+':n;b.hidden=!n}
 
@@ -1002,6 +1002,32 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
 document.addEventListener('pointerdown',e=>{if(!fv.eid||!isGigman())return;const t=e.target.closest&&e.target.closest('.fvtok');if(!t)return;const st=$('#fvStage').getBoundingClientRect();fv.drag={uid:t.dataset.fvp,x0:e.clientX,y0:e.clientY,st,el:t,moved:false};fv.moved=false;try{t.setPointerCapture(e.pointerId)}catch(_){}});
 document.addEventListener('pointermove',e=>{const d=fv.drag;if(!d)return;if(!d.moved&&Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<6)return;d.moved=true;e.preventDefault();const x=Math.min(1,Math.max(0,(e.clientX-d.st.left)/d.st.width)),y=Math.min(1,Math.max(0,(e.clientY-d.st.top)/d.st.height));fv.pos[d.uid]={x:+x.toFixed(4),y:+y.toFixed(4)};d.el.style.left=(x*100)+'%';d.el.style.top=(y*100)+'%'},{passive:false});
 document.addEventListener('pointerup',()=>{const d=fv.drag;if(!d)return;fv.drag=null;if(d.moved){fv.moved=true;fv.dirty=true;renderFormation();setTimeout(()=>{fv.moved=false},50)}});
+/* ---------- notificaciones push ---------- */
+const VAPID_PUBLIC='BFLjp3Tycyuowdx_4EgJK9PrAyuF7zsOFxoLZubH2-vH14Odf6bczXKTxpp562E7t2B5R7NP_XhnXA9ByD1kc6w';
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function isIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushState(){if(!pushSupported())return isIOS()&&!isStandalone()?'install':'unsupported';if(Notification.permission==='denied')return 'denied';try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s&&Notification.permission==='granted'?'on':'off'}catch(e){return 'off'}}
+async function pushSave(sub){const j=sub.toJSON();const r=await sb.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:me.id,ua:navigator.userAgent.slice(0,200),updated_at:new Date().toISOString()},{onConflict:'endpoint'});if(r.error)throw r.error}
+async function pushEnable(){try{const p=await Notification.requestPermission();if(p!=='granted'){setStatus(p==='denied'?'Has bloqueado las notificaciones: actívalas en los ajustes del navegador':'No se activaron las notificaciones');return false}
+  const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});await pushSave(s);setStatus('Notificaciones activadas ✓');return true}
+ catch(e){setStatus(/push_subs|relation/.test((e&&e.message)||'')?'Falta ejecutar el SQL de notificaciones en Supabase':'No se pudieron activar las notificaciones');return false}finally{renderPush()}}
+async function renderPush(){const b=$('#pushBtn');if(!b)return;if(!feat('calendar')){b.hidden=true;return}const st=await pushState();b.hidden=st==='on'||st==='unsupported';b.textContent=st==='denied'?'Notificaciones bloqueadas':st==='install'?'Notificaciones: instala la app':'Activar notificaciones';b.disabled=st==='denied'}
+async function pushAsk(){if(!feat('calendar')||!me)return;let later=0;try{later=+localStorage.getItem('laperku-pushlater')||0}catch(e){}if(Date.now()<later)return;
+ const st=await pushState();if(st==='on'||st==='denied'||st==='unsupported')return;
+ if(st==='on')return;const m=$('#pushModal');if(!m)return;
+ if(st==='install'){$('#pmTxt').textContent='Son importantes para avisarte de los bolos nuevos y de sus cambios. En iPhone, primero instala la app: en Safari toca Compartir → «Añadir a pantalla de inicio» y ábrela desde ahí.';$('#pmGo').hidden=true}
+ else{$('#pmGo').hidden=false}
+ if(!$('#agPrompt').hidden){setTimeout(pushAsk,4000);return}
+ m.hidden=false;document.body.classList.add('agp-open')}
+function pushClose(snoozeDays){const m=$('#pushModal');if(m)m.hidden=true;document.body.classList.remove('agp-open');if(snoozeDays)try{localStorage.setItem('laperku-pushlater',String(Date.now()+snoozeDays*864e5))}catch(e){}}
+async function pushRefresh(){try{if(!pushSupported()||Notification.permission!=='granted'||!sb||!me)return;const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await pushSave(s)}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='pmGo'){pushEnable().then(ok=>{if(ok)pushClose(0)});return}
+ if(t.id==='pmLater'){pushClose(3);return}
+ if(t.id==='pushBtn'){pushState().then(st=>{if(st==='install'){try{localStorage.removeItem('laperku-pushlater')}catch(e){}pushAsk()}else pushEnable()});return}
+});
 updVer();
 boot().finally(()=>document.body.classList.remove('booting'));
 

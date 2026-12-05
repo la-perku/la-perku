@@ -1,6 +1,6 @@
 /* Service worker de La Perku.
    Sube el número de VERSION cada vez que publiques cambios en la app. */
-const VERSION = 'laperku-v95';
+const VERSION = 'laperku-v96';
 const SHELL = [
   './', './index.html', './css/app.css', './js/app.js', './js/i18n.js', './js/config.js',
   './manifest.webmanifest', './icons/logo.svg', './icons/icon-192.png',
@@ -57,4 +57,26 @@ self.addEventListener('fetch', e => {
     );
   }
   // Supabase y el resto: siempre a la red (la app guarda su propia copia de las canciones).
+});
+
+/* Notificaciones push */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  const title = d.title || 'La Perku';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: d.tag || undefined,
+    data: { url: d.url || './#agenda' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './#agenda', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if (c.url.startsWith(self.registration.scope)) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    return clients.openWindow(url);
+  }));
 });

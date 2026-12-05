@@ -60,7 +60,7 @@
 <section class="band view v-me" id="meView"><div class="mecard"><span class="mebig" id="meBig"></span><div><b id="meName"></b><span id="meUser"></span></div></div>
     <dl class="meinfo"><div><dt>Rol</dt><dd id="meRole"></dd></div><div><dt>Instrumento</dt><dd id="meInst"></dd></div></dl>
     <div class="langbox"><span>Idioma</span><div class="seg2" role="group" aria-label="Idioma"><button type="button" data-lang="ca">Català</button><button type="button" data-lang="es">Castellano</button></div></div>
-    <div class="meacts"><button type="button" class="btn" id="pwBtn">Cambiar contraseña</button><button type="button" class="btn danger" id="logout">Salir de la cuenta</button></div>
+    <div class="meacts"><button type="button" class="btn" id="pushBtn" hidden>Activar notificaciones</button><button type="button" class="btn" id="pwBtn">Cambiar contraseña</button><button type="button" class="btn danger" id="logout">Salir de la cuenta</button></div>
     <p class="dver" id="dVer"></p></section>
 <section class="band v-songs songs">
   <div class="songhead">
@@ -210,6 +210,13 @@
   <div class="fvbottom" id="fvBottom"></div>
   <div class="fvmenu" id="fvMenu" hidden></div>
 </div>
+<div class="pushmodal" id="pushModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmT"><div class="pmcard">
+  <div class="pmicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+  <h2 id="pmT">Activa las notificaciones</h2>
+  <p id="pmTxt">Son importantes para avisarte de los bolos nuevos y de sus cambios: la hora, la formación o si te toca otro instrumento.</p>
+  <button type="button" class="btn primary pmgo" id="pmGo">Activar notificaciones</button>
+  <button type="button" class="linkbtn" id="pmLater">Ahora no</button>
+</div></div>
 <div class="agprompt" id="agPrompt" hidden></div>
 <nav class="tabbar" id="tabbar" aria-label="Secciones">
   <button type="button" class="tab" data-tab="lib" aria-label="Canciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3v10.6A4 4 0 1 0 12 17V8h5.5c.5 0 .9-.6.6-1.1C16.7 4.6 14.7 3 12 3z"/></svg><span>Canciones</span></button>
