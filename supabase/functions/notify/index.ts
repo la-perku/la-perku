@@ -18,12 +18,13 @@ const APP_URL = Deno.env.get("APP_URL") || "https://la-perku.github.io/la-perku/
 webpush.setVapidDetails("mailto:avisos@laperku.app", VAPID_PUBLIC, VAPID_PRIVATE);
 
 let db: any = null;
+const probes: string[] = [];
 async function getDb() {
   if (db) return db;
   for (const k of keyCandidates()) {
     const c = createClient(URL_, k, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await c.from("members").select("user_id").limit(1);
-    console.log("probe key", k.slice(0, 8), error ? "error: " + error.message : "rows " + (data || []).length);
+    const msg = `${k.slice(0, 8)}… ${error ? "error: " + error.message : "rows " + (data || []).length}`; probes.push(msg); console.log("probe", msg);
     if (!error && data && data.length) { db = c; return db; }
   }
   throw new Error("ninguna clave de servicio funciona");
@@ -109,7 +110,7 @@ async function statusMap(eid: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  try { await getDb(); } catch (e) { console.log(String(e)); return json({ error: "config" }, 500); }
+  try { await getDb(); } catch (e) { console.log(String(e)); return json({ error: "config", probes, n: keyCandidates().length }, 500); }
   let body: any = {};
   try { body = await req.json(); } catch (_) { /* vacío */ }
   const type = body.type as string;
