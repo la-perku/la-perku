@@ -1269,3 +1269,11 @@ body.fv-open{overflow:hidden}
 .agnew .addplus svg{width:16px;height:16px;display:block;margin:0}
 .agnew{background:transparent!important;border:1.5px solid #F8CC5E!important;color:#F8CC5E!important;border-radius:999px;min-height:52px;font:inherit;font-size:15px}
 .agtbd{margin-top:-4px}
+
+/* v93 · resposta ja donada, textos de formulari */
+.rsvps.done{align-items:center}
+.rsvps.done .rsvp{flex:none;padding:0 18px;display:inline-grid;place-items:center;cursor:default}
+.rsvpchg{margin-left:auto;background:none;border:0;color:#6b6b66;font:inherit;font-size:13px;text-decoration:underline;padding:6px}
+.agform input,.agform textarea{background:#fff!important;color:#262626!important;border:1px solid #c9c9c3}
+.agform input:disabled{opacity:.5}
+.agform .agtbd,.agform .agtbd span{color:#262626!important}

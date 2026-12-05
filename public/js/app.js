@@ -436,7 +436,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='92';
+const APPV='93';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation']);
@@ -850,12 +850,12 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=2;
+const VER_X=0,VER_B=3;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 /* La Perku · agenda de bolos, avisos y formación.
    Usa las variables globales de app.js (sb, me, $, esc, feat, INST, go…). */
-const ag={events:[],att:{},notices:[],reads:new Set(),people:{},err:null,loaded:false,tab:'bolos',open:null,form:null,nform:null,showPast:false,prompted:false};
+const ag={chg:{},events:[],att:{},notices:[],reads:new Set(),people:{},err:null,loaded:false,tab:'bolos',open:null,form:null,nform:null,showPast:false,prompted:false};
 const AGL=()=>(window.LP_LANG&&LP_LANG.get()==='ca')?'ca-ES':'es-ES';
 function isGigman(){return !!me&&['admin','jefa','director'].includes(me.role)}
 function agDate(d,o){try{return new Date(d).toLocaleDateString(AGL(),o)}catch(e){return ''}}
@@ -884,7 +884,7 @@ async function loadAgenda(){
 }
 function agBadge(){const b=$('#agBadge');if(!b)return;const n=agUnread()+agPending().length;b.textContent=n>9?'9+':n;b.hidden=!n}
 
-function rsvpBtns(e,cls){const s=myStatus(e.id),B=(v,t)=>`<button type="button" class="rsvp ${v}${s===v?' on':''}" data-rsvp="${v}" data-eid="${e.id}" aria-pressed="${s===v}">${t}</button>`;
+function rsvpBtns(e,cls){const s=myStatus(e.id);if(s&&!ag.chg[e.id]&&cls!=='big'){const T={yes:'Voy',maybe:'Quizás',no:'No voy'};return `<div class="rsvps done"><span class="rsvp ${s} on">${T[s]}</span><button type="button" class="rsvpchg" data-rsvpchg="${e.id}">Cambiar respuesta</button></div>`}const B=(v,t)=>`<button type="button" class="rsvp ${v}${s===v?' on':''}" data-rsvp="${v}" data-eid="${e.id}" aria-pressed="${s===v}">${t}</button>`;
  return `<div class="rsvps ${cls||''}">${B('yes','Voy')}${B('maybe','Quizás')}${B('no','No voy')}</div>`}
 function counts(e){const a=Object.values(ag.att[e.id]||{});const c=v=>a.filter(x=>x===v).length;return `<span class="cnt yes">✓ ${c('yes')}</span><span class="cnt maybe">? ${c('maybe')}</span><span class="cnt no">✗ ${c('no')}</span>`}
 function evCard(e){const d=new Date(e.starts_at),open=ag.open===e.id,ppl=ag.people[e.id];
@@ -949,7 +949,8 @@ function agPrompt(){if(ag.prompted||!feat('calendar'))return;let snooze=false;tr
 function agPromptClose(all){const box=$('#agPrompt');if(box)box.hidden=true;document.body.classList.remove('agp-open');if(all){ag.prompted=true;try{sessionStorage.setItem('laperku-agsnooze','1')}catch(e){}}}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
- if(t.dataset.rsvp){const inPrompt=!!t.closest('#agPrompt');agRsvp(t.dataset.eid,t.dataset.rsvp).then(()=>{if(inPrompt){if(agPending().length)agPrompt();else agPromptClose(true)}});return}
+ if(t.dataset.rsvpchg){ag.chg[t.dataset.rsvpchg]=true;renderAgenda();return}
+ if(t.dataset.rsvp){delete ag.chg[t.dataset.eid];const inPrompt=!!t.closest('#agPrompt');agRsvp(t.dataset.eid,t.dataset.rsvp).then(()=>{if(inPrompt){if(agPending().length)agPrompt();else agPromptClose(true)}});return}
  if(t.dataset.agsnooze){agPromptClose(true);return}
  if(t.dataset.agtab){ag.tab=t.dataset.agtab;renderAgenda();if(ag.tab==='avisos')agMarkRead();return}
  if(t.dataset.evopen){const id=t.dataset.evopen;ag.open=ag.open===id?null:id;renderAgenda();if(ag.open)agPeople(id);return}
