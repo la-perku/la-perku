@@ -21,3 +21,7 @@ create policy "cada uno actualiza su suscripcion" on public.push_subs for update
 drop policy if exists "cada uno borra su suscripcion" on public.push_subs;
 create policy "cada uno borra su suscripcion" on public.push_subs for delete to authenticated using (user_id = auth.uid());
 alter table public.push_subs add column if not exists lang text not null default 'ca';
+
+-- Extensiones para el recordatorio diario (cron + llamadas http)
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
