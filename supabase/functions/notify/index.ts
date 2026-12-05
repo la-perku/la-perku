@@ -4,7 +4,15 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
-const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
+function secretKey() {
+  try {
+    const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    const v = Object.values(j).find((x) => typeof x === "string" && x);
+    if (v) return v as string;
+  } catch (_) { /* sin claves nuevas */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+}
+const SERVICE = secretKey();
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC")!;
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE")!;
 const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
@@ -107,7 +115,7 @@ Deno.serve(async (req) => {
     if (!caller) return json({ error: "no autorizado" }, 401);
     const { data: m } = await db.from("members").select("username").eq("user_id", caller).maybeSingle();
     const { data: inv } = m ? await db.from("invites").select("role").eq("username", m.username).maybeSingle() : { data: null };
-    if (!inv || !["admin", "jefa", "director"].includes(inv.role)) return json({ error: "sin permiso" }, 403);
+    if (!inv || !["admin", "jefa", "director"].includes(inv.role)) { console.log("sin permiso", caller, m ? "member" : "no-member", inv ? inv.role : "no-invite"); return json({ error: "sin permiso" }, 403); }
   }
 
   if (type === "reminders") {
