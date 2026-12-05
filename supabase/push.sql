@@ -25,3 +25,8 @@ alter table public.push_subs add column if not exists lang text not null default
 -- Extensiones para el recordatorio diario (cron + llamadas http)
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
+
+-- Permisos para la función de notificaciones (rol de servicio)
+grant usage on schema public to service_role;
+grant select on public.members, public.invites, public.events, public.attendance, public.settings to service_role;
+grant select, delete on public.push_subs to service_role;
