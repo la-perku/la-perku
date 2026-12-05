@@ -45,6 +45,8 @@ const T = {
     inT: (t: string) => `Canvi d'instrument: ${t}`, inB: (i: string, p: string) => `En aquest bolo toques ${i}${p ? ` (al teu perfil: ${p})` : ""}.`,
     rmT: (t: string) => `Et falta respondre: ${t}`, rmB: (d: string) => `Respon abans del ${d}. Si no, es considerarà que no hi vas.`,
     tbd: "hora per definir", loc: "ca-ES",
+    dDate: (v: string) => `Nova data: ${v}`, dTime: (v: string) => `Nova hora: ${v}`, dTbd: "Hora per definir", dPlace: (v: string) => `Nou lloc: ${v}`,
+    dName: (v: string) => `Ara es diu «${v}»`, dDl: (v: string) => `Nova data límit: ${v}`, dDlOff: "Ja no hi ha data límit", dNotes: "S'han actualitzat les notes",
   },
   es: {
     newT: (t: string) => `Nuevo bolo: ${t}`, newB: (w: string) => `${w}. ¿Vienes? Responde en la app.`,
@@ -53,6 +55,8 @@ const T = {
     inT: (t: string) => `Cambio de instrumento: ${t}`, inB: (i: string, p: string) => `En este bolo tocas ${i}${p ? ` (en tu perfil: ${p})` : ""}.`,
     rmT: (t: string) => `Te falta responder: ${t}`, rmB: (d: string) => `Responde antes del ${d}. Si no, se asumirá que no vas.`,
     tbd: "hora por definir", loc: "es-ES",
+    dDate: (v: string) => `Nueva fecha: ${v}`, dTime: (v: string) => `Nueva hora: ${v}`, dTbd: "Hora por definir", dPlace: (v: string) => `Nuevo lugar: ${v}`,
+    dName: (v: string) => `Ahora se llama «${v}»`, dDl: (v: string) => `Nueva fecha límite: ${v}`, dDlOff: "Ya no hay fecha límite", dNotes: "Se han actualizado las notas",
   },
 };
 const tz = "Europe/Madrid";
@@ -63,6 +67,21 @@ function when(e: any, L: Lang) {
   return `${day} · ${hour}${e.place ? " · " + e.place : ""}`;
 }
 
+function changesText(prev: any, e: any, L: Lang): string {
+  if (!prev) return "";
+  const t = T[L], out: string[] = [];
+  const day = (x: string) => new Date(x).toLocaleDateString(t.loc, { weekday: "long", day: "numeric", month: "long", timeZone: tz });
+  const hour = (x: string) => new Date(x).toLocaleTimeString(t.loc, { hour: "2-digit", minute: "2-digit", timeZone: tz });
+  const dlDay = (x: string) => new Date(x + "T12:00:00").toLocaleDateString(t.loc, { weekday: "long", day: "numeric", month: "long" });
+  if ((prev.title || "") !== (e.title || "")) out.push(t.dName(e.title));
+  if (prev.starts_at && day(prev.starts_at) !== day(e.starts_at)) out.push(t.dDate(day(e.starts_at)));
+  const ph = prev.time_tbd ? "" : prev.starts_at ? hour(prev.starts_at) : "", nh = e.time_tbd ? "" : hour(e.starts_at);
+  if (ph !== nh) out.push(nh ? t.dTime(nh) : t.dTbd);
+  if ((prev.place || "") !== (e.place || "")) out.push(t.dPlace(e.place || "—"));
+  if ((prev.deadline || "") !== (e.deadline || "")) out.push(e.deadline ? t.dDl(dlDay(e.deadline)) : t.dDlOff);
+  if ((prev.notes || "") !== (e.notes || "")) out.push(t.dNotes);
+  return out.join(" · ");
+}
 async function members() {
   const { data } = await db.from("members").select("user_id, username");
   const { data: inv } = await db.from("invites").select("username, instrument");
@@ -110,7 +129,7 @@ async function statusMap(eid: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  try { await getDb(); } catch (e) { console.log(String(e)); return json({ error: "config", probes, n: keyCandidates().length }, 500); }
+  try { await getDb(); } catch (e) { console.log(String(e)); return json({ error: "config" }, 500); }
   let body: any = {};
   try { body = await req.json(); } catch (_) { /* vacío */ }
   const type = body.type as string;
@@ -156,7 +175,7 @@ Deno.serve(async (req) => {
     return json(await send(others.map((u) => ({ user: u.id, tag: "ev-" + eid, msg: (L: Lang) => ({ title: T[L].newT(e.title), body: T[L].newB(when(e, L)) }) }))));
   }
   if (type === "event_changed") {
-    return json(await send(others.filter((u) => st[u.id] !== "no").map((u) => ({ user: u.id, tag: "ev-" + eid, msg: (L: Lang) => ({ title: T[L].chT(e.title), body: T[L].chB(when(e, L)) }) }))));
+    return json(await send(others.filter((u) => st[u.id] !== "no").map((u) => ({ user: u.id, tag: "ev-" + eid, msg: (L: Lang) => { const c = changesText(body.prev, e, L); return { title: T[L].chT(e.title), body: c ? c + "." : T[L].chB(when(e, L)) }; } }))));
   }
   if (type === "formation") {
     const names = await instNames();

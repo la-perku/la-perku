@@ -436,7 +436,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='97';
+const APPV='98';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation']);
@@ -850,7 +850,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=7;
+const VER_X=0,VER_B=8;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
@@ -935,7 +935,7 @@ async function agSave(){const f=ag.form;if(!f.title.trim()||!f.date){setStatus('
  const run=async r=>{if(f.id){const x=await sb.from('events').update(r).eq('id',f.id);if(x.error)throw x.error;return f.id}const x=await sb.from('events').insert(r).select('id').single();if(x.error)throw x.error;return x.data.id};
  const prev=f.id&&ag.events.find(x=>x.id===f.id),changed=!prev||new Date(prev.starts_at).getTime()!==new Date(row.starts_at).getTime()||['title','place','notes','time_tbd','deadline'].some(k=>String(prev[k]??'')!==String(row[k]??''));
  try{let miss=false,id;try{id=await run(row)}catch(e){if(/time_tbd|deadline|column/.test((e&&e.message)||'')){delete row.time_tbd;delete row.deadline;id=await run(row);miss=true}else throw e}
-  if(!f.id)notify({type:'new_event',event_id:id});else if(changed)notify({type:'event_changed',event_id:id});
+  if(!f.id)notify({type:'new_event',event_id:id});else if(changed)notify({type:'event_changed',event_id:id,prev:prev?{title:prev.title,starts_at:prev.starts_at,time_tbd:!!prev.time_tbd,place:prev.place||'',notes:prev.notes||'',deadline:prev.deadline||null}:null});
   ag.form=null;await loadAgenda();setStatus(miss?'Guardado, pero falta ejecutar el SQL nuevo de la agenda en Supabase':f.id?'Bolo guardado':'Bolo creado')}
  catch(e){setStatus('No se pudo guardar el bolo: '+((e&&e.message)||''))}}
 async function agDel(eid){try{const r=await sb.from('events').delete().eq('id',eid);if(r.error)throw r.error;ag.open=null;await loadAgenda();setStatus('Bolo borrado')}catch(e){setStatus('No se pudo borrar el bolo')}}
