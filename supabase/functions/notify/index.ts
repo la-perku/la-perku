@@ -4,22 +4,30 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
-function secretKey() {
-  try {
-    const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
-    const v = Object.values(j).find((x) => typeof x === "string" && x);
-    if (v) return v as string;
-  } catch (_) { /* sin claves nuevas */ }
-  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+function keyCandidates(): string[] {
+  const out: string[] = [];
+  try { Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}")).forEach((v) => { if (typeof v === "string" && v) out.push(v); }); } catch (_) { /* nada */ }
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) out.push(legacy);
+  return out;
 }
-const SERVICE = secretKey();
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC")!;
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE")!;
 const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
 const APP_URL = Deno.env.get("APP_URL") || "https://la-perku.github.io/la-perku/";
 webpush.setVapidDetails("mailto:avisos@laperku.app", VAPID_PUBLIC, VAPID_PRIVATE);
 
-const db = createClient(URL_, SERVICE, { auth: { persistSession: false } });
+let db: any = null;
+async function getDb() {
+  if (db) return db;
+  for (const k of keyCandidates()) {
+    const c = createClient(URL_, k, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await c.from("members").select("user_id").limit(1);
+    console.log("probe key", k.slice(0, 8), error ? "error: " + error.message : "rows " + (data || []).length);
+    if (!error && data && data.length) { db = c; return db; }
+  }
+  throw new Error("ninguna clave de servicio funciona");
+}
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
@@ -101,6 +109,7 @@ async function statusMap(eid: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try { await getDb(); } catch (e) { console.log(String(e)); return json({ error: "config" }, 500); }
   let body: any = {};
   try { body = await req.json(); } catch (_) { /* vacío */ }
   const type = body.type as string;
