@@ -1263,3 +1263,8 @@ body.fv-open{overflow:hidden}
 .fvmt{margin:0 0 8px;font-weight:500}
 .fvmh{margin:8px 0 0;font-size:12px;color:#6b6b66}
 .fvmacts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+/* v91 · + centrat a Bolo nou / Avís nou */
+.agnew{display:flex!important;align-items:center;justify-content:center;gap:10px;padding:8px 16px!important}
+.agnew .addplus{flex:none;width:30px;height:30px;padding:0;display:grid;place-items:center;line-height:0}
+.agnew .addplus svg{width:16px;height:16px;display:block;margin:0}
+.agnew{background:transparent!important;border:1.5px solid #F8CC5E!important;color:#F8CC5E!important;border-radius:999px;min-height:52px;font:inherit;font-size:15px}

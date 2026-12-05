@@ -436,7 +436,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='90';
+const APPV='91';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation']);
@@ -849,7 +849,9 @@ window.addEventListener('online',()=>{if(me&&!isDirty)load().then(render).catch(
 window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
-function updVer(){const v=$('#dVer');if(v)v.textContent=(me&&me.role==='admin'&&BETA.size?'Versión 1.1 · pruebas':'Versión 1.0')+' ('+APPV+')'}
+/* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
+const VER_X=0,VER_B=1;
+function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 /* La Perku · agenda de bolos, avisos y formación.
    Usa las variables globales de app.js (sb, me, $, esc, feat, INST, go…). */

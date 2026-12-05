@@ -129,6 +129,7 @@ const CA={
 const WORD={'Compás':'Compàs','compás':'compàs','compases':'compassos','Compases':'Compassos','Sección':'Secció','sección':'secció','Columna':'Columna','tiempos':'temps','tiempo':'temps','veces':'vegades','vez':'vegada','Veces':'Vegades','casillas':'caselles','partes':'parts','parte':'part','Parte':'Part','Versión':'Versió'};
 /* Regles per a textos amb variables */
 const RX=[
+ [/^Versión ([\d.]+)( · pruebas)?$/,(m,v,p)=>'Versió '+v+(p?' · proves':'')],
  [/^([^()]+?) \((\d+)\)$/,(m,a,n)=>CA[a]?CA[a]+' ('+n+')':m],
  [/^(\S+) paso (\d+)$/,(m,i,n)=>`${i} pas ${n}`],
  [/^(Admin|Director|Jefa|Músico)( · .+)$/,(m,r,x)=>tr(r)+x.replace(/ · tú\b/,' · tu').replace(/ · (.+)$/,(y,z)=>' · '+tr(z))],
