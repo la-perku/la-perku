@@ -95,3 +95,7 @@ language sql stable security definer set search_path = public as $fn$
 $fn$;
 revoke all on function public.event_people(uuid) from public, anon;
 grant execute on function public.event_people(uuid) to authenticated;
+
+-- Hora sin definir y avisos solo para quienes van (diciembre 2026)
+alter table public.events add column if not exists time_tbd boolean not null default false;
+alter table public.notices add column if not exists only_going boolean not null default false;
