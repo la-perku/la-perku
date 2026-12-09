@@ -180,7 +180,8 @@ Deno.serve(async (req) => {
   if (type === "formation") {
     const names = await instNames();
     const changed: string[] = Array.isArray(body.changed) ? body.changed : [];
-    const inst = (e.formation && e.formation.inst) || {};
+    const f = e.formation || {};
+    const inst = ("pub" in f ? (f.pub && f.pub.inst) : f.inst) || {};
     const items: any[] = [];
     for (const u of others) {
       if (st[u.id] !== "yes") continue;

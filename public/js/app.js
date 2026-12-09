@@ -6,11 +6,12 @@ const BASE=[
  {id:'zurdo',name:'Zurdo',short:'Zurdo',color:'#3a2a8c',lvl:1,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
  {id:'contra',name:'Contra',short:'Contra',color:'#6b4bd0',lvl:.9,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
  {id:'cort',name:'Cortadores',short:'Cort.',color:'#2a76cf',lvl:.8,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
- {id:'tamb',name:'Tamborines',short:'Tamb.',color:'#c99a00',lvl:.825,strokes:[{n:'Golpe',l:'dot'},{n:'Apagado',l:'mute'}]}
+ {id:'tamb',name:'Tamborines',short:'Tamb.',color:'#c99a00',lvl:.825,strokes:[{n:'Golpe',l:'dot'},{n:'Apagado',l:'mute'}]},
+ {id:'choc',name:'Chocalho',short:'Choc.',color:'#2f9e7a',lvl:.7,strokes:[{n:'Normal',l:'dot'},{n:'Fuerte',l:'acc'}]}
 ];
 let INST=BASE.map(b=>Object.assign({},b,{base:b.id,strokes:b.strokes.map(x=>Object.assign({},x))}));
-const BASEN={repe:'Repe',caja:'Caja',zurdo:'Zurdo',contra:'Contra',cort:'Cortador',tamb:'Tamborín'};
-function applyInst(list){const L=Array.isArray(list)&&list.length?list:BASE.map(b=>({id:b.id}));INST=L.map(e=>{const d=BASE.find(b=>b.id===(e.base||e.id))||BASE[0];return {id:e.id,name:e.name||d.name,short:e.short||(e.name?e.name.slice(0,6):d.short),color:d.color,lvl:d.lvl,base:d.id,strokes:d.strokes.map(x=>Object.assign({},x))}})}
+const BASEN={repe:'Repe',caja:'Caja',zurdo:'Zurdo',contra:'Contra',cort:'Cortador',tamb:'Tamborín',choc:'Chocalho'};
+function applyInst(list){let L=Array.isArray(list)&&list.length?list:BASE.filter(b=>b.id!=='choc').map(b=>({id:b.id}));if(!L.some(e=>(e.base||e.id)==='choc')&&typeof me!=='undefined'&&me&&me.role==='admin')L=L.concat({id:'choc'});INST=L.map(e=>{const d=BASE.find(b=>b.id===(e.base||e.id))||BASE[0];return {id:e.id,name:e.name||d.name,short:e.short||(e.name?e.name.slice(0,6):d.short),color:d.color,lvl:d.lvl,base:d.id,strokes:d.strokes.map(x=>Object.assign({},x))}})}
 function instList(){return INST.map(i=>({id:i.id,name:i.name,short:i.short,base:i.base}))}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -330,6 +331,7 @@ const SYN={
  zurdo:(t,v,d)=>surdo(52,v===1,t,d),
  contra:(t,v,d)=>surdo(66,v===1,t,d),
  cort:(t,v,d)=>surdo(84,v===1,t,d),
+ choc:(t,v,d)=>{const a=v===2;noise(t,'highpass',7000,.7,a?.07:.04,a?.55:.25,d);noise(t,'bandpass',10500,2,a?.04:.02,a?.25:.1,d)},
  tamb:(t,v,d)=>{if(v===1){tone(t,1080,840,.015,.09,'triangle',.6,d);noise(t,'highpass',5000,.8,.025,.35,d)}else{tone(t,920,760,.01,.035,'triangle',.4,d);noise(t,'bandpass',3000,1,.02,.2,d)}}
 };
 function hit(id,v,t){const key=id+'.'+v,b=bufs[key],d=gainFor(id);if(b){const s=ctx.createBufferSource();s.buffer=b;s.connect(d);s.start(t)}else synFor(id)(t,v,d)}
@@ -436,10 +438,10 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='98';
+const APPV='99';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
-const BETA=new Set(['loop','calendar','formation']);
+const BETA=new Set(['loop','calendar','formation','chocalho']);
 function feat(k){return !BETA.has(k)||(me&&me.role==='admin')}
 function openPw(forced){$('#pwErr').textContent='';$('#pw1').value='';$('#pw2').value='';$('#pwUser').value=me?me.name:'';
  $('#pwHelp').textContent=forced?'Es la primera vez que entras (o te han restablecido la contraseña). Elige una contraseña nueva de al menos 6 caracteres para seguir.':'Elige una contraseña nueva de al menos 6 caracteres.';
@@ -850,7 +852,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=8;
+const VER_X=0,VER_B=9;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
@@ -873,7 +875,9 @@ function agSeen(){try{return JSON.parse(localStorage.getItem('laperku-agseen')||
 function agSetSeen(eid,k,v){const s=agSeen();s[eid]=s[eid]||{};s[eid][k]=v;try{localStorage.setItem('laperku-agseen',JSON.stringify(s))}catch(e){}}
 function evStamp(e){return e.updated_at||e.created_at||''}
 function evNew(e){const s=agSeen()[e.id];return !s||!s.u||s.u<evStamp(e)}
-function fmNew(e){if(!e.formation||!e.formation_at||myStatus(e.id)!=='yes')return false;const s=agSeen()[e.id];return !s||!s.f||s.f<e.formation_at}
+function fmPub(e){const f=e.formation;if(!f)return null;if('pub' in f)return f.pub||null;return Object.keys(f.pos||{}).length?{pos:f.pos||{},inst:f.inst||{},at:e.formation_at||''}:null}
+function fmDraft(e){const f=e.formation;return f?{pos:f.pos||{},inst:f.inst||{}}:{pos:{},inst:{}}}
+function fmNew(e){const P=fmPub(e);if(!P||myStatus(e.id)!=='yes')return false;const at=P.at||e.formation_at||'';if(!at)return false;const s=agSeen()[e.id];return !s||!s.f||s.f<at}
 function evAttention(e){return evNew(e)||fmNew(e)||(!myStatus(e.id)&&!dlPassed(e))}
 async function loadAgenda(){
  if(!sb||!me||!feat('calendar'))return;
@@ -900,11 +904,11 @@ function evCard(e){const d=new Date(e.starts_at),open=ag.open===e.id,ppl=ag.peop
  let h=`<article class="evcard${open?' open':''}"><button type="button" class="evhead" data-evopen="${e.id}" aria-expanded="${open}"><span class="evdate"><b>${d.getDate()}</b><span>${esc(agDate(d,{month:'short'}))}</span></span><span class="evmain"><b class="evt">${esc(e.title)}${dot?'<i class="rdot" aria-label="Novedad"></i>':''}</b><span class="evsub">${esc(evWhen(e,{weekday:'long'}))}${e.place?' · '+esc(e.place):''}</span><span class="evcnt">${counts(e)}</span></span></button>${myInstLine(e)}${dlLine(e)}${rsvpBtns(e)}`;
  if(open){h+='<div class="evbody">';if(e.notes)h+=`<p class="evnotes">${esc(e.notes)}</p>`;
   if(!ppl)h+='<p class="note">Cargando…</p>';else{const st=p=>effStatus(e,p.status==='yes'||p.status==='no'?p.status:null)||'none';const G=(k,t)=>{const L=ppl.filter(p=>st(p)===k);return L.length?`<div class="pgrp"><span class="pgt">${t} (${L.length})</span><span class="pnames">${L.map(p=>esc(p.label)).join(', ')}</span></div>`:''};h+=G('yes','Vienen')+G('no','No vienen')+G('none','Sin responder')}
-  h+='<div class="evacts">';if(feat('formation')&&(isGigman()||e.formation))h+=`<button type="button" class="btn fbtn" data-form="${e.id}">${isGigman()?'Formación':'Ver formación'}${fmNew(e)?'<i class="rdot" aria-label="Novedad"></i>':''}</button>`;
+  h+='<div class="evacts">';if(feat('formation')&&(isGigman()||fmPub(e)))h+=`<button type="button" class="btn fbtn" data-form="${e.id}">${isGigman()?'Formación':'Ver formación'}${fmNew(e)?'<i class="rdot" aria-label="Novedad"></i>':''}</button>`;
   if(isGigman())h+=`<button type="button" class="btn" data-evedit="${e.id}">Editar</button><button type="button" class="btn danger" data-evdel="${e.id}">Borrar</button>`;
   h+='</div></div>'}
  return h+'</article>'}
-function myInstLine(e){const f=e.formation,mi=f&&f.inst&&f.inst[me.id];if(!mi||mi===(me.instrument||'')||myStatus(e.id)!=='yes')return '';const i=INST.find(x=>x.id===mi),p=INST.find(x=>x.id===me.instrument);return `<p class="evinst">En este bolo tocas ${esc(i?i.name:mi)}${p?' (en tu perfil: '+esc(p.name)+')':''}</p>`}
+function myInstLine(e){const f=fmPub(e),mi=f&&f.inst&&f.inst[me.id];if(!mi||mi===(me.instrument||'')||myStatus(e.id)!=='yes')return '';const i=INST.find(x=>x.id===mi),p=INST.find(x=>x.id===me.instrument);return `<p class="evinst">En este bolo tocas ${esc(i?i.name:mi)}${p?' (en tu perfil: '+esc(p.name)+')':''}</p>`}
 function evForm(){const f=ag.form;return `<div class="agform"><label class="ufield">Nombre del bolo<input type="text" maxlength="80" data-agf="title" value="${esc(f.title)}" placeholder="Ej.: Fiesta mayor de Gràcia"></label>
  <div class="agrow"><label class="ufield">Día<input type="date" data-agf="date" value="${esc(f.date)}"></label><label class="ufield">Hora<input type="time" data-agf="time" value="${esc(f.time)}"${f.tbd?' disabled':''}></label></div>
  <label class="lrem agtbd"><input type="checkbox" data-agtbd="1"${f.tbd?' checked':''}><span>Hora sin definir</span></label>
@@ -969,7 +973,7 @@ function fvInst(p){return fv.inst[p.user_id]!=null?fv.inst[p.user_id]:(p.instrum
 function fvInstObj(id){return INST.find(i=>i.id===id)}
 function fvAuto(){const P=fvPeople().filter(p=>p.status==='yes'||fv.pos[p.user_id]);const order=INST.map(i=>i.id).concat(['']);const rows=order.map(id=>P.filter(p=>fvInst(p)===id)).filter(r=>r.length);
  fv.pos={};const n=rows.length;rows.forEach((r,ri)=>{const y=n===1?.5:.1+ri*(.8/(n-1));r.forEach((p,k)=>{fv.pos[p.user_id]={x:r.length===1?.5:.1+k*(.8/(r.length-1)),y}})});fv.dirty=true;renderFormation()}
-async function openFormation(eid){fv.eid=eid;const e=fvEvent();if(!e)return;agSetSeen(eid,'f',e.formation_at||new Date().toISOString());agBadge();renderAgenda();const f=e.formation||{};fv.pos=JSON.parse(JSON.stringify(f.pos||{}));fv.inst=JSON.parse(JSON.stringify(f.inst||{}));fv.dirty=false;fv.sel=null;
+async function openFormation(eid){fv.eid=eid;const e=fvEvent();if(!e)return;const P0=fmPub(e);agSetSeen(eid,'f',(P0&&P0.at)||e.formation_at||new Date().toISOString());agBadge();renderAgenda();const f=isGigman()?fmDraft(e):(P0||{pos:{},inst:{}});fv.pos=JSON.parse(JSON.stringify(f.pos||{}));fv.inst=JSON.parse(JSON.stringify(f.inst||{}));fv.dirty=false;fv.sel=null;
  $('#formView').hidden=false;document.body.classList.add('fv-open');renderFormation();if(!ag.people[eid])await agPeople(eid);if(!Object.keys(fv.pos).length&&isGigman()){fvAuto();fv.dirty=false}renderFormation()}
 function closeFormation(){if(fv.dirty&&isGigman()){const b=$('[data-fvclose]');if(!b.dataset.armed){b.dataset.armed=1;setStatus('Tienes cambios sin guardar en la formación: toca × otra vez para salir sin guardar');setTimeout(()=>{delete b.dataset.armed},3000);return}}$('#formView').hidden=true;document.body.classList.remove('fv-open');$('#fvMenu').hidden=true;fv.eid=null}
 function renderFormation(){if(!fv.eid)return;const e=fvEvent(),ed=isGigman(),d=new Date(e.starts_at);$('#fvT').textContent='Formación · '+e.title;$('#fvSub').textContent=evWhen(e,{weekday:'short',day:'numeric',month:'short'})+(e.place?' · '+e.place:'');
@@ -982,18 +986,25 @@ function renderFormation(){if(!fv.eid)return;const e=fvEvent(),ed=isGigman(),d=n
  let b='';if(!ag.people[fv.eid])b='<p class="note">Cargando…</p>';
  else{if(ed){b+=`<div class="fvacts"><button type="button" class="btn" data-fvauto="1">Colocar automáticamente</button></div>`;
    if(un.length)b+=`<p class="fvunt">Sin colocar (toca para añadir):</p><div class="fvun">${un.map(p=>`<button type="button" class="fvchip${p.status==='maybe'?' maybe':''}" data-fvadd="${p.user_id}">${esc(p.label)}</button>`).join('')}</div>`;
-   b+='<p class="note fvhelp">Arrastra a cada persona a su sitio. Toca a alguien para cambiarle el instrumento solo para este bolo. Con borde discontinuo: dijo «quizás».</p>'}
+   const P=fmPub(e),same=P&&JSON.stringify({p:P.pos,i:P.inst})===JSON.stringify({p:fv.pos,i:fv.inst});
+   b+=`<div class="fvsend"><p class="fvst">${!P?'Todavía no se ha enviado a los músicos.':same&&!fv.dirty?'Enviada a los músicos'+(P.at?' el '+esc(agDate(P.at,{day:'numeric',month:'short'}))+' a las '+esc(agTime(P.at)):'')+'.':'Hay cambios que los músicos aún no ven.'}</p><button type="button" class="btn primary" data-fvsend="1"${same&&!fv.dirty?' disabled':''}>Enviar a los músicos</button></div>`;
+   b+='<p class="note fvhelp">Arrastra a cada persona a su sitio y toca a alguien para cambiarle el instrumento solo para este bolo. «Guardar» lo deja guardado solo para las caps; los músicos lo ven cuando pulsas «Enviar a los músicos».</p>'}
   else if(!placed.length)b='<p class="note">Las jefas todavía no han preparado la formación de este bolo.</p>'}
  $('#fvBottom').innerHTML=b}
 function fvMenu(uid,el){const p=(ag.people[fv.eid]||[]).find(x=>x.user_id===uid),m=$('#fvMenu');if(!p)return;fv.sel=uid;const cur0=fvInst(p);
  m.innerHTML=`<p class="fvmt">${esc(p.label)}</p><div class="chipopts">${INST.map(i=>`<button type="button" data-fvinst="${i.id}" class="${cur0===i.id?'on':''}" aria-pressed="${cur0===i.id}">${esc(i.name)}</button>`).join('')}</div>${p.instrument?`<p class="fvmh">Su instrumento habitual: ${esc((fvInstObj(p.instrument)||{}).name||p.instrument)}</p>`:''}<div class="fvmacts"><button type="button" class="btn" data-fvrm="1">Quitar de la formación</button><button type="button" class="btn" data-fvmclose="1">Listo</button></div>`;
  m.hidden=false;renderFormation()}
-async function saveFormation(){if(!isGigman())return;const e=fvEvent(),f={pos:fv.pos,inst:fv.inst},old0=(e.formation&&e.formation.inst)||{},first=!e.formation||!Object.keys(e.formation.pos||{}).length,chg=[...new Set(Object.keys(old0).concat(Object.keys(fv.inst)))].filter(u=>(old0[u]||'')!==(fv.inst[u]||''));try{const r=await sb.from('events').update({formation:f}).eq('id',fv.eid);if(r.error)throw r.error;notify({type:'formation',event_id:fv.eid,first,changed:chg});e.formation=f;fv.dirty=false;renderFormation();setStatus('Formación guardada')}catch(x){setStatus('No se pudo guardar la formación')}}
+async function saveFormation(send){if(!isGigman())return;const e=fvEvent(),P=fmPub(e),draft={pos:fv.pos,inst:fv.inst};
+ const pub=send?{pos:JSON.parse(JSON.stringify(fv.pos)),inst:JSON.parse(JSON.stringify(fv.inst)),at:new Date().toISOString()}:P,f=Object.assign({},draft,{pub:pub||null});
+ try{const r=await sb.from('events').update({formation:f}).eq('id',fv.eid);if(r.error)throw r.error;
+  if(send){const old0=(P&&P.inst)||{},chg=[...new Set(Object.keys(old0).concat(Object.keys(fv.inst)))].filter(u=>(old0[u]||'')!==(fv.inst[u]||''));notify({type:'formation',event_id:fv.eid,first:!P,changed:chg})}
+  e.formation=f;fv.dirty=false;renderFormation();renderAgenda();setStatus(send?'Formación enviada a los músicos':'Formación guardada (solo la ven las caps)')}catch(x){setStatus('No se pudo guardar la formación')}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.form){openFormation(t.dataset.form);return}
  if(!fv.eid)return;
  if(t.dataset.fvclose){closeFormation();return}
- if(t.id==='fvSave'){saveFormation();return}
+ if(t.id==='fvSave'){saveFormation(false);return}
+ if(t.dataset.fvsend){saveFormation(true);return}
  if(t.dataset.fvauto){fvAuto();return}
  if(t.dataset.fvadd){fv.pos[t.dataset.fvadd]={x:.5,y:.5};fv.dirty=true;renderFormation();return}
  if(t.dataset.fvp&&isGigman()){if(fv.moved){fv.moved=false;return}fvMenu(t.dataset.fvp,t);return}

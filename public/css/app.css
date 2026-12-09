@@ -1296,3 +1296,8 @@ body.fv-open{overflow:hidden}
 .pmcard p{margin:0;color:#D8D9D3;font-size:15px;line-height:1.45}
 .pmgo{width:100%;min-height:50px;margin-top:10px}
 .pmcard .linkbtn{color:#bdbdb7}
+
+/* v99 · formació: desar i enviar */
+.fvsend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.06);border-radius:16px;padding:10px 12px}
+.fvst{margin:0;font-size:13px;color:#D8D9D3;flex:1;min-width:160px}
+.fvsend .btn:disabled{opacity:.45}
