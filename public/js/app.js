@@ -6,8 +6,8 @@ const BASE=[
  {id:'zurdo',name:'Zurdo',short:'Zurdo',color:'#3a2a8c',lvl:1,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
  {id:'contra',name:'Contra',short:'Contra',color:'#6b4bd0',lvl:.9,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
  {id:'cort',name:'Cortadores',short:'Cort.',color:'#2a76cf',lvl:.8,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
- {id:'tamb',name:'Tamborines',short:'Tamb.',color:'#c99a00',lvl:.825,strokes:[{n:'Golpe',l:'dot'},{n:'Apagado',l:'mute'}]},
- {id:'choc',name:'Chocalho',short:'Choc.',color:'#2f9e7a',lvl:.7,strokes:[{n:'Normal',l:'dot'}]}
+ {id:'tamb',name:'Tamborines',short:'Tamb.',color:'#c99a00',lvl:.825,strokes:[{n:'Abierto',l:'dot'},{n:'Apagado',l:'mute'}]},
+ {id:'choc',name:'Chocalho',short:'Choc.',color:'#2f9e7a',lvl:.7,strokes:[{n:'Normal',l:'dot'},{n:'Fuerte',l:'acc'}]}
 ];
 let INST=BASE.map(b=>Object.assign({},b,{base:b.id,strokes:b.strokes.map(x=>Object.assign({},x))}));
 const BASEN={repe:'Repe',caja:'Caja',zurdo:'Zurdo',contra:'Contra',cort:'Cortador',tamb:'Tamborín',choc:'Chocalho'};
@@ -332,7 +332,7 @@ const SYN={
  zurdo:(t,v,d)=>surdo(52,v===1,t,d),
  contra:(t,v,d)=>surdo(66,v===1,t,d),
  cort:(t,v,d)=>surdo(84,v===1,t,d),
- choc:(t,v,d)=>{const a=true;chb(t,'bandpass',7800,1.1,.02,a?.12:.075,a?.45:.2,d);chb(t+.015,'highpass',9500,.7,.005,a?.06:.035,a?.2:.08,d);for(let i=0,n=a?5:3;i<n;i++)chb(t+.02+Math.random()*(a?.06:.04),'bandpass',9000*(.85+Math.random()*.3),3,.001,.006+Math.random()*.008,(a?.2:.1)*(.5+Math.random()*.5),d)},
+ choc:(t,v,d)=>{const a=v===2;chb(t,'bandpass',7800,1.1,.02,a?.12:.075,a?.45:.2,d);chb(t+.015,'highpass',9500,.7,.005,a?.06:.035,a?.2:.08,d);for(let i=0,n=a?5:3;i<n;i++)chb(t+.02+Math.random()*(a?.06:.04),'bandpass',9000*(.85+Math.random()*.3),3,.001,.006+Math.random()*.008,(a?.2:.1)*(.5+Math.random()*.5),d)},
  tamb:(t,v,d)=>{if(v===1){tone(t,1080,840,.015,.09,'triangle',.6,d);noise(t,'highpass',5000,.8,.025,.35,d)}else{tone(t,920,760,.01,.035,'triangle',.4,d);noise(t,'bandpass',3000,1,.02,.2,d)}}
 };
 function hit(id,v,t){const key=id+'.'+v,b=bufs[key],d=gainFor(id);if(b){const s=ctx.createBufferSource();s.buffer=b;s.connect(d);s.start(t)}else synFor(id)(t,v,d)}
@@ -439,7 +439,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='101';
+const APPV='102';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation','chocalho']);
@@ -853,7 +853,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=11;
+const VER_X=0,VER_B=12;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
