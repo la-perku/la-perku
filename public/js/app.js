@@ -321,6 +321,7 @@ function applyGains(){if(!ctx)return;INST.forEach(i=>{const on=solo.size?solo.ha
 function loadBuf(key){const b64=state.samples[key];if(!b64||!ctx)return;try{const bin=atob(b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);ctx.decodeAudioData(u.buffer,b=>{bufs[key]=b},()=>{})}catch(e){}}
 function env(g,t,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dec)}
 function tone(t,f0,f1,drop,dec,type,peak,dest){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+drop);env(g,t,peak,dec);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dec+.05)}
+function chb(t,type,f,q,att,dec,peak,dest){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random()*.5);s.stop(t+att+dec+.05)}
 function noise(t,type,f,q,dec,peak,dest){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;env(g,t,peak,dec);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random()*.5);s.stop(t+dec+.05)}
 function surdo(f,open,t,d){tone(t,f*1.8,f,.07,open?1.1:.17,'sine',1,d);tone(t,f*3.1,f*2.2,.03,open?.3:.08,'sine',.22,d);noise(t,'lowpass',700,.7,.035,.4,d)}
 const SYN={
@@ -331,7 +332,7 @@ const SYN={
  zurdo:(t,v,d)=>surdo(52,v===1,t,d),
  contra:(t,v,d)=>surdo(66,v===1,t,d),
  cort:(t,v,d)=>surdo(84,v===1,t,d),
- choc:(t,v,d)=>{const a=v===2;noise(t,'highpass',7000,.7,a?.07:.04,a?.55:.25,d);noise(t,'bandpass',10500,2,a?.04:.02,a?.25:.1,d)},
+ choc:(t,v,d)=>{const a=v===2;chb(t,'bandpass',7800,1.1,.02,a?.12:.075,a?.45:.2,d);chb(t+.015,'highpass',9500,.7,.005,a?.06:.035,a?.2:.08,d);for(let i=0,n=a?5:3;i<n;i++)chb(t+.02+Math.random()*(a?.06:.04),'bandpass',9000*(.85+Math.random()*.3),3,.001,.006+Math.random()*.008,(a?.2:.1)*(.5+Math.random()*.5),d)},
  tamb:(t,v,d)=>{if(v===1){tone(t,1080,840,.015,.09,'triangle',.6,d);noise(t,'highpass',5000,.8,.025,.35,d)}else{tone(t,920,760,.01,.035,'triangle',.4,d);noise(t,'bandpass',3000,1,.02,.2,d)}}
 };
 function hit(id,v,t){const key=id+'.'+v,b=bufs[key],d=gainFor(id);if(b){const s=ctx.createBufferSource();s.buffer=b;s.connect(d);s.start(t)}else synFor(id)(t,v,d)}
@@ -438,7 +439,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='99';
+const APPV='100';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation','chocalho']);
@@ -852,7 +853,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=9;
+const VER_X=0,VER_B=10;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
