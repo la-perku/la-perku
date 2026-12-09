@@ -987,7 +987,7 @@ function renderFormation(){if(!fv.eid)return;const e=fvEvent(),ed=isGigman(),d=n
  else{if(ed){b+=`<div class="fvacts"><button type="button" class="btn" data-fvauto="1">Colocar automáticamente</button></div>`;
    if(un.length)b+=`<p class="fvunt">Sin colocar (toca para añadir):</p><div class="fvun">${un.map(p=>`<button type="button" class="fvchip${p.status==='maybe'?' maybe':''}" data-fvadd="${p.user_id}">${esc(p.label)}</button>`).join('')}</div>`;
    const P=fmPub(e),same=P&&JSON.stringify({p:P.pos,i:P.inst})===JSON.stringify({p:fv.pos,i:fv.inst});
-   b+=`<div class="fvsend"><p class="fvst">${!P?'Todavía no se ha enviado a los músicos.':same&&!fv.dirty?'Enviada a los músicos'+(P.at?' el '+esc(agDate(P.at,{day:'numeric',month:'short'}))+' a las '+esc(agTime(P.at)):'')+'.':'Hay cambios que los músicos aún no ven.'}</p><button type="button" class="btn primary" data-fvsend="1"${same&&!fv.dirty?' disabled':''}>Enviar a los músicos</button></div>`;
+   b+=`<div class="fvsend"><p class="fvst">${!P?'Todavía no se ha enviado a los músicos.':same&&!fv.dirty?'Enviada a los músicos'+(P.at?' el '+esc(agDate(new Date(P.at),{day:'numeric',month:'short'}))+' a las '+esc(agTime(new Date(P.at))):'')+'.':'Hay cambios que los músicos aún no ven.'}</p><button type="button" class="btn primary" data-fvsend="1"${same&&!fv.dirty?' disabled':''}>Enviar a los músicos</button></div>`;
    b+='<p class="note fvhelp">Arrastra a cada persona a su sitio y toca a alguien para cambiarle el instrumento solo para este bolo. «Guardar» lo deja guardado solo para las caps; los músicos lo ven cuando pulsas «Enviar a los músicos».</p>'}
   else if(!placed.length)b='<p class="note">Las jefas todavía no han preparado la formación de este bolo.</p>'}
  $('#fvBottom').innerHTML=b}
