@@ -47,7 +47,7 @@ function go(v,fromHash){if(!VIEWS.hasOwnProperty(v))v='lib';if(v==='lib')setTime
  if(v==='users')loadUsers();if(v==='me')renderMe();
  if(!fromHash){const h=VIEWS[v];if(('#'+h)!==location.hash&&!(h===''&&!location.hash)){try{history.pushState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){location.hash=h}}}
  window.scrollTo(0,0);setTimeout(topCalc,0)}
-function fromHash(){const h=location.hash.slice(1);if(/^bolo=/.test(h)){ag.deep=decodeURIComponent(h.slice(5));try{history.replaceState(null,'','#agenda')}catch(e){}go('agenda',true);agDeep();return}const v=Object.keys(VIEWS).find(k=>VIEWS[k]===h&&h)||'lib';go(v,true)}
+function fromHash(){const h=location.hash.slice(1);const v=Object.keys(VIEWS).find(k=>VIEWS[k]===h&&h)||'lib';go(v,true)}
 function openMenu(on){if(!$('#drawer'))return;const d=$('#drawer');d.hidden=!on;$('#menuBtn').setAttribute('aria-expanded',on);if(on){$('#dWho').textContent=$('#whoName').textContent;const f=d.querySelector('.ditem.on')||d.querySelector('.ditem');setTimeout(()=>f&&f.focus(),30)}else $('#menuBtn').focus()}
 window.addEventListener('popstate',fromHash);
 let topLimit=120;
@@ -439,7 +439,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='103';
+const APPV='104';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation','chocalho']);
@@ -853,7 +853,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=13;
+const VER_X=0,VER_B=14;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
@@ -890,7 +890,7 @@ async function loadAgenda(){
   if(ids.length){const at=await sb.from('attendance').select('event_id,user_id,status').in('event_id',ids);if(at.error)throw at.error;(at.data||[]).forEach(a=>{(ag.att[a.event_id]=ag.att[a.event_id]||{})[a.user_id]=a.status})}
   ag.err=null;
  }catch(e){ag.err=/relation|does not exist|schema/i.test((e&&e.message)||'')?'sql':'net'}
- ag.loaded=true;if(ag.deep)ag.prompted=true;renderAgenda();agBadge();agPrompt();agDeep();setTimeout(()=>{pushRefresh();pushAsk()},1500);
+ ag.loaded=true;renderAgenda();agBadge();agPrompt();setTimeout(()=>{pushRefresh();pushAsk()},1500);
 }
 function agBadge(){const b=$('#agBadge');if(!b)return;const n=agUpcoming().filter(evAttention).length;b.textContent=n>9?'9+':n;b.hidden=!n}
 
@@ -906,7 +906,6 @@ function evCard(e){const d=new Date(e.starts_at),open=ag.open===e.id,ppl=ag.peop
  if(open){h+='<div class="evbody">';if(e.notes)h+=`<p class="evnotes">${esc(e.notes)}</p>`;
   if(!ppl)h+='<p class="note">Cargando…</p>';else{const st=p=>effStatus(e,p.status==='yes'||p.status==='no'?p.status:null)||'none';const G=(k,t)=>{const L=ppl.filter(p=>st(p)===k);return L.length?`<div class="pgrp"><span class="pgt">${t} (${L.length})</span><span class="pnames">${L.map(p=>esc(p.label)).join(', ')}</span></div>`:''};h+=G('yes','Vienen')+G('no','No vienen')+G('none','Sin responder')}
   h+='<div class="evacts">';if(feat('formation')&&(isGigman()||fmPub(e)))h+=`<button type="button" class="btn fbtn" data-form="${e.id}">${isGigman()?'Formación':'Ver formación'}${fmNew(e)?'<i class="rdot" aria-label="Novedad"></i>':''}</button>`;
-  if(isGigman()){h+=`<button type="button" class="btn" data-evshare="${e.id}">Compartir</button>`;if(ppl&&!dlPassed(e)&&ppl.some(p=>p.status!=='yes'&&p.status!=='no'))h+=`<button type="button" class="btn" data-evnudge="${e.id}">Avisar a quien falta</button>`}
   if(isGigman())h+=`<button type="button" class="btn" data-evedit="${e.id}">Editar</button><button type="button" class="btn danger" data-evdel="${e.id}">Borrar</button>`;
   h+='</div></div>'}
  return h+'</article>'}
@@ -956,8 +955,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.rsvpchg){ag.chg[t.dataset.rsvpchg]=true;renderAgenda();return}
  if(t.dataset.rsvp){delete ag.chg[t.dataset.eid];const inPrompt=!!t.closest('#agPrompt');agRsvp(t.dataset.eid,t.dataset.rsvp);if(inPrompt){if(agPending().length){ag.prompted=false;agPrompt()}else agPromptClose(true)}return}
  if(t.dataset.agsnooze){agPromptClose(true);return}
- if(t.dataset.evshare){evShare(t.dataset.evshare,false);return}
- if(t.dataset.evnudge){evShare(t.dataset.evnudge,true);return}
  if(t.dataset.evopen){const id=t.dataset.evopen,e=ag.events.find(x=>x.id===id);ag.open=ag.open===id?null:id;if(ag.open&&e)agSetSeen(id,'u',evStamp(e));renderAgenda();agBadge();if(ag.open)agPeople(id);return}
  if(t.dataset.evnew){agEdit(null);return}
  if(t.dataset.evedit){agEdit(ag.events.find(x=>x.id===t.dataset.evedit));return}
@@ -1046,17 +1043,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='pmLater'){pushClose(3);return}
  if(t.id==='pushBtn'){pushState().then(st=>{if(st==='install'){try{localStorage.removeItem('laperku-pushlater')}catch(e){}pushAsk()}else pushEnable()});return}
 });
-/* ---------- compartir bolo ---------- */
-const SHARE_BASE='https://la-perku.github.io/la-perku/';
-function agDeep(){const id=ag.deep;if(!id||!ag.loaded)return;const e=ag.events.find(x=>x.id===id);ag.deep=null;if(!e){setStatus('Ese bolo ya no está en la agenda');return}
- ag.open=id;agSetSeen(id,'u',evStamp(e));renderAgenda();agBadge();agPeople(id);setTimeout(()=>{const b=document.querySelector(`[data-evopen="${id}"]`);if(b)b.scrollIntoView({block:'start',behavior:'smooth'})},120)}
-async function evShare(id,nudge){const e=ag.events.find(x=>x.id===id);if(!e)return;const T=s=>(window.LP_LANG?LP_LANG.t(s):s),url=SHARE_BASE+'#bolo='+encodeURIComponent(id);
- const L=[e.title,'📅 '+evWhen(e,{weekday:'long',day:'numeric',month:'long'}).replace('Hora por definir',T('Hora por definir'))];if(e.place)L.push('📍 '+e.place);const dl=dlEnd(e);if(dl)L.push('⏳ '+T('Responde antes del')+' '+agDate(dl,{weekday:'long',day:'numeric',month:'long'}));
- if(e.notes&&!nudge)L.push('',e.notes);
- if(nudge){const ppl=ag.people[id]||[],miss=ppl.filter(p=>p.status!=='yes'&&p.status!=='no').map(p=>p.label);if(miss.length)L.push('',T('Falta que respondan:')+' '+miss.join(', '))}
- L.push('',T(nudge?'Responde aquí si vienes o no:':'Toda la info y confirmación aquí:'),url);const text=L.join('\n');
- try{if(navigator.share){await navigator.share({text});return}}catch(x){if(x&&x.name==='AbortError')return}
- try{await navigator.clipboard.writeText(text);setStatus('Texto copiado: pégalo en WhatsApp')}catch(x){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank')}}
 updVer();
 boot().finally(()=>document.body.classList.remove('booting'));
 
