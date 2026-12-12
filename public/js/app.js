@@ -252,11 +252,16 @@ function markRow(){const r=playing&&pos&&pos.rows?pos.rows[pos.li]:-1;document.q
 const LOCKED=['Bisbal','Mascletà','Cáscaras'],CARDC=['c-lime','c-yel','c-red','c-gry'];
 const IC_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',IC_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>',IC_GO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 5.3 8 6.6l5.4 5.4L8 17.4l1.3 1.3 6.7-6.7z"/></svg>',IC_LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H5.5v12h13V10H17V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9z"/></svg>';
 function songLen(so){let t=0;const by=Object.fromEntries(so.sections.map(x=>[x.id,x]));so.arr.forEach(a=>{const x=by[a.s];if(x)t+=x.steps*a.r*stepSec(x,so.bpm)});return t}
+function barSegs(k){const so=state.songs[k];if(!so)return {segs:[],tot:0};let L;if(k===cur.song)L=playList();else{L=[];so.arr.forEach(a=>{const i=so.sections.findIndex(x=>x.id===a.s);if(i>=0)for(let r=0;r<a.r;r++)L.push(i)})}
+ const bpm=k===cur.song?bpmNow():so.bpm||100;let t=0;const segs=[];L.forEach(i=>{const x=so.sections[i];if(!x)return;const d=x.steps*stepSec(x,bpm);segs.push({si:i,name:x.name||'',t0:t,d});t+=d});return {segs,tot:t}}
+function cutsHTML(k){const {segs,tot}=barSegs(k);if(!tot)return '';return segs.slice(1).map(s=>`<b class="qcut" style="left:${(s.t0/tot*100).toFixed(2)}%"></b>`).join('')}
+function barTip(k,f){const {segs,tot}=barSegs(k);if(!tot)return '';const t=Math.min(.999,f)*tot;const s=segs.find(x=>t<x.t0+x.d)||segs[segs.length-1];const n=segs.filter(x=>x.si===s.si).length>1?' ('+(segs.filter(x=>x.si===s.si).indexOf(s)+1)+')':'';return esc(s.name)+n+' · '+fmt(t)}
+let sbarKey='';function sbarCuts(){const b=$('#sbar');if(!b||!state.songs.length)return;const {tot}=barSegs(cur.song),k=cur.song+'|'+pkStr()+'|'+tot.toFixed(3);if(k===sbarKey)return;sbarKey=k;b.querySelectorAll('.qcut').forEach(x=>x.remove());b.insertAdjacentHTML('beforeend',cutsHTML(cur.song))}
 function renderLib(){const L=$('#libList');if(!L)return;let ci=0;
  const cards=state.songs.map((so,k)=>{const t=songLen(so),lock=!!so.soon,on=k===cur.song&&playing;
   if(lock&&!isAdmin)return `<div class="scard locked"><div class="sc-top"><b class="sc-name">${esc(so.name)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente</p></div>`;
   const c=lock?'locked':CARDC[ci++%CARDC.length];
-  return `<div class="scard ${c}" data-open="${k}" role="link" tabindex="0" aria-label="Abrir ${esc(so.name)}"><div class="sc-top"><b class="sc-name">${esc(so.name)}</b><span class="sc-go">${lock?IC_LOCK:IC_GO}</span></div><p class="sc-meta">${lock?'Próximamente':so.bpm+' bpm<span class="dot"></span>'+fmt(t)}</p>${lock?'':`<div class="sc-strip"><button type="button" class="qplay${on?' on':''}" data-qplay="${k}" aria-label="${on?'Parar':'Escuchar'} ${esc(so.name)}">${on?IC_PAUSE:IC_PLAY}</button><span class="qbar" data-k="${k}" role="slider" aria-label="Posición en ${esc(so.name)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${resumeAt&&resumeAt.song===k&&listTotal(playList())?Math.round(timeAt(resumeAt.li,resumeAt.step)/listTotal(playList())*100):0}%"></i></span><span class="qtime">${fmt(t)}</span></div>`}</div>`}).join('');
+  return `<div class="scard ${c}" data-open="${k}" role="link" tabindex="0" aria-label="Abrir ${esc(so.name)}"><div class="sc-top"><b class="sc-name">${esc(so.name)}</b><span class="sc-go">${lock?IC_LOCK:IC_GO}</span></div><p class="sc-meta">${lock?'Próximamente':so.bpm+' bpm<span class="dot"></span>'+fmt(t)}</p>${lock?'':`<div class="sc-strip"><button type="button" class="qplay${on?' on':''}" data-qplay="${k}" aria-label="${on?'Parar':'Escuchar'} ${esc(so.name)}">${on?IC_PAUSE:IC_PLAY}</button><span class="qbar" data-k="${k}" role="slider" aria-label="Posición en ${esc(so.name)}" aria-valuemin="0" aria-valuemax="100">${cutsHTML(k)}<i style="width:${resumeAt&&resumeAt.song===k&&listTotal(playList())?Math.round(timeAt(resumeAt.li,resumeAt.step)/listTotal(playList())*100):0}%"></i></span><span class="qtime">${fmt(t)}</span></div>`}</div>`}).join('');
  const have=new Set(state.songs.map(x=>x.name.trim().toLowerCase()));
  const ph=LOCKED.filter(n=>!have.has(n.toLowerCase())).map(n=>isAdmin?`<div class="scard locked" data-newlocked="${esc(n)}" role="button" tabindex="0" aria-label="Crear ${esc(n)}"><div class="sc-top"><b class="sc-name">${esc(n)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente</p></div>`:`<div class="scard locked"><div class="sc-top"><b class="sc-name">${esc(n)}</b><span class="sc-go">${IC_LOCK}</span></div><p class="sc-meta">Próximamente</p></div>`).join('');
  const add=isAdmin?`<button type="button" class="scard addcard" data-newsong="1"><span class="addplus" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span><span>Nueva canción</span></button>`:'';
@@ -423,7 +428,7 @@ function fmt(t){t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t
 function listTotal(l){const so=song();let t=0;(l||[]).forEach(i=>{const s=so.sections[i];if(s)t+=s.steps*stepSec(s,bpmNow())});return t}
 function songTotal(){return listTotal(playList())}
 function setPlay(on){const b=$('#play');b.classList.toggle('on',on);b.setAttribute('aria-label',on?'Parar':'Tocar')}
-function setProg(p,el){const pc=(Math.min(1,Math.max(0,p))*100)+'%';$('#prog').style.setProperty('--p',pc);$('#play').style.setProperty('--p',pc);if(document.body.dataset.view==='lib')libProg(Math.min(1,Math.max(0,p)));const tot=state.songs.length?listTotal(playing&&pos?pos.list:playList()):0;$('#ptime').textContent=fmt(el)+' / '+fmt(tot)}
+function setProg(p,el){const pc=(Math.min(1,Math.max(0,p))*100)+'%';sbarCuts();$('#prog').style.setProperty('--p',pc);$('#play').style.setProperty('--p',pc);if(document.body.dataset.view==='lib')libProg(Math.min(1,Math.max(0,p)));const tot=state.songs.length?listTotal(playing&&pos?pos.list:playList()):0;$('#ptime').textContent=fmt(el)+' / '+fmt(tot)}
 function progress(e){const so=song();if(!pos||!pos.list)return;let done=0;for(let k=0;k<e.li;k++){const s=so.sections[pos.list[k]];if(s)done+=s.steps*stepSec(s,bpmNow())}const s=so.sections[e.si];done+=e.step*stepSec(s,bpmNow());const tot=listTotal(pos.list);setProg(tot?done/tot:0,done)}
 function renderNow(){if(!state.songs.length)return;const so=song();$('#nowSong').textContent=so.name;
  const what=cur.mode==='song'?'Canción completa':(cur.pick||[]).map(id=>{const x=so.sections.find(y=>y.id===id);return x?x.name:''}).filter(Boolean).join(' + ')+' · en bucle';const pl=$('#pickLbl');if(pl)pl.textContent=cur.mode==='song'?'Canción completa':(cur.pick||[]).map(id=>{const x=so.sections.find(y=>y.id===id);return x?x.name:''}).filter(Boolean).join(' + ');
@@ -439,7 +444,7 @@ let pkOpen=false;
 function applyPick(ids){const was=playing;setPick(ids);if(ids.length){const i=song().sections.findIndex(x=>x.id===ids[0]);if(i>=0)cur.sec=i}cue=null;if(was){stop();start()}renderPick();renderNow();renderTabs();renderEditor()}
 function refreshPlaying(){if(!playing||!pos)return;const old=pos.list[pos.li];pos.list=playList();pos.rows=rowsList().map(x=>x.row);if(!pos.list.length){stop();return}const n=pos.list.indexOf(old);if(n<0){pos.li=0;pos.step=0;q=[];nextT=ctx.currentTime+.05}else pos.li=n}
 function linkEd(){if(!state.songs.length)return;const l=playList();if(!playing&&l.length&&!l.includes(cur.sec))cur.sec=l[0];renderTabs();renderEditor()}
-const APPV='104';
+const APPV='105';
 /* Funciones en pruebas: solo las ve el rol admin hasta que se pasan a todos.
    Para pasar una a todos ("pro"), se quita su nombre de BETA. */
 const BETA=new Set(['loop','calendar','formation','chocalho']);
@@ -837,10 +842,14 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{local
   const order=['lib','agenda','sounds','users','me'].filter(v=>v==='sounds'?isAdmin:v==='users'?canUsers:v==='agenda'?feat('calendar'):true);let v=document.body.dataset.view;if(v==='songs'){if(dx>0){go('lib');return}v='lib'}
   const i=order.indexOf(v),j=i+(dx<0?1:-1);if(i>=0&&j>=0&&j<order.length)go(order[j])},{passive:true});}
 {let drag=null;const fr=(bar,x)=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(x-r.left)/r.width))};
- document.addEventListener('pointerdown',e=>{const bar=e.target.closest('.qbar');if(!bar)return;e.preventDefault();const k=+bar.dataset.k;if(k!==cur.song){if(playing)stop();resumeAt=null;cur.song=k;cur.sec=0;speed='normal';customBpm=null;setPick([]);renderLib()}const b=document.querySelector(`.qbar[data-k="${k}"]`)||bar;drag=b;try{b.setPointerCapture(e.pointerId)}catch(x){}const f=fr(b,e.clientX);b.querySelector('i').style.width=f*100+'%'});
- document.addEventListener('pointermove',e=>{if(!drag)return;const f=fr(drag,e.clientX);drag.querySelector('i').style.width=f*100+'%'});
- document.addEventListener('pointerup',e=>{if(!drag)return;const f=fr(drag,e.clientX);drag=null;seekTo(f)});
- document.addEventListener('pointercancel',()=>{drag=null});}
+ const show=(b,f)=>{b.querySelector('i').style.width=f*100+'%';let tp=b.querySelector('.qtip');if(!tp){tp=document.createElement('span');tp.className='qtip';b.appendChild(tp)}tp.style.left=(f*100)+'%';tp.style.transform='translateX(-'+Math.round(f*100)+'%)';tp.innerHTML=barTip(b.id==='sbar'?cur.song:+b.dataset.k,f);b.classList.add('drag')};
+ const end=b=>{b.classList.remove('drag');const tp=b.querySelector('.qtip');if(tp)tp.remove()};
+ document.addEventListener('pointerdown',e=>{const bar=e.target.closest('.qbar');if(!bar)return;e.preventDefault();let b=bar;
+  if(bar.id!=='sbar'){const k=+bar.dataset.k;if(k!==cur.song){if(playing)stop();resumeAt=null;cur.song=k;cur.sec=0;speed='normal';customBpm=null;setPick([]);renderLib()}b=document.querySelector(`.qbar[data-k="${k}"]`)||bar}
+  drag=b;try{b.setPointerCapture(e.pointerId)}catch(x){}show(b,fr(b,e.clientX))});
+ document.addEventListener('pointermove',e=>{if(!drag)return;show(drag,fr(drag,e.clientX))});
+ document.addEventListener('pointerup',e=>{if(!drag)return;const b=drag,f=fr(b,e.clientX);drag=null;end(b);if(b.id==='sbar')b.querySelector('i').style.width='';seekTo(f)});
+ document.addEventListener('pointercancel',()=>{if(drag){end(drag);if(drag.id==='sbar')drag.querySelector('i').style.width=''}drag=null});}
 $('#pwForm').addEventListener('submit',e=>{e.preventDefault();savePw()});
 $('#addUser').addEventListener('submit',async e=>{e.preventDefault();if(!canUsers||!sb)return;if($('#nr').value==='admin'&&me.role!=='admin'){umsg('Solo un admin puede crear admins');return}const n=norm($('#nu').value);
  if(!/^[a-z0-9._ñ-]{3,20}$/.test(n)){umsg('El nombre debe tener de 3 a 20 letras o números, sin espacios');return}
@@ -853,7 +862,7 @@ window.addEventListener('offline',()=>setNet(true));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{});
  let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(isDirty||editing){swPending=true;if(isDirty)setStatus('Hay una versión nueva de la app: se pondrá al día cuando guardes y salgas de editar')}else location.reload()})}
 /* Versión 1.X.B — X: versión oficial (lo que ven todos), B: pruebas (solo admin). */
-const VER_X=0,VER_B=14;
+const VER_X=0,VER_B=15;
 function updVer(){const v=$('#dVer');if(v)v.textContent=me&&me.role==='admin'&&BETA.size?'Versión 1.'+VER_X+'.'+VER_B+' · pruebas':'Versión 1.'+VER_X}
 /* ---------- agenda ---------- */
 const ag={chg:{},events:[],att:{},people:{},err:null,loaded:false,open:null,form:null,showPast:false,prompted:false};
